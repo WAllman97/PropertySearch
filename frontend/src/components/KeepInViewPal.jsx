@@ -4,6 +4,7 @@ import { postAuthed } from "../lib/api";
 import { apiUrl } from "../lib/platform";
 import { friendlyError } from "../lib/errors";
 import { CheckYourEmail } from "./ConfirmEmail";
+import HumanCheck, { humanCheckOn } from "./HumanCheck";
 
 // "Keep this viewing in ViewPal" (migration 041): after a guest booking on
 // an agent's link, and from the link in the confirmation email
@@ -21,6 +22,9 @@ export default function KeepInViewPal({ token, name: bookedName = "", email, age
   const [website, setWebsite] = useState(""); // honeypot
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Cloudflare's "not a robot" token for the sign-up (components/HumanCheck).
+  const [humanToken, setHumanToken] = useState("");
+  const [humanReset, setHumanReset] = useState(0);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setMode(data.session ? "signedIn" : "signup"));
@@ -63,11 +67,15 @@ export default function KeepInViewPal({ token, name: bookedName = "", email, age
       const response = await fetch(apiUrl("/api/buyer-signup"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, website, claim: token }),
+        body: JSON.stringify({ name, email, password, website, claim: token, humanToken: humanToken || undefined }),
       });
       const body = await response.json().catch(() => ({}));
+      // Each token works once: a fresh one for any next try.
+      if (!response.ok) setHumanReset((n) => n + 1);
       if (response.status === 409) {
-        // Already has an account with that email: log in instead.
+        // Already has an account with that email: log in instead (with
+        // their existing password, not the new one they just chose).
+        setPassword("");
         setMode("login");
         setMessage("You already have a ViewPal account. Log in to add this viewing to it.");
         return;
@@ -175,7 +183,8 @@ export default function KeepInViewPal({ token, name: bookedName = "", email, age
             value={website}
             onChange={(event) => setWebsite(event.target.value)}
           />
-          <button type="submit" className="primary-button" disabled={busy}>
+          <HumanCheck onToken={setHumanToken} resetKey={humanReset} />
+          <button type="submit" className="primary-button" disabled={busy || (humanCheckOn && !humanToken)}>
             {busy ? "Creating your account..." : "Create free account"}
           </button>
           <p className="muted small">

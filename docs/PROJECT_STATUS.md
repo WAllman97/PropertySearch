@@ -106,6 +106,20 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
 - **To switch it on:** run migration 041. Until then the invite card stays hidden and the rest works without counting.
 - **Code:** `api/_lib/buyer-referrals.js`, `api/_lib/saved-homes.js` (shared with send-listing), `components/KeepInViewPal.jsx`.
 
+### 30 Nov: bot protection (migration 042)
+- **What it does.** Cloudflare Turnstile on the public web forms: guest booking, "Keep this viewing in ViewPal" and buyer sign-up. It's invisible for almost everyone; suspicious visitors get a tick box.
+  - The server checks each token with Cloudflare (`api/_lib/bot-check.js`).
+  - Per-address limits use a one-way hash of the network address, never the address itself (`anon_usage`): 10 guest bookings and 10 sign-ups an hour, and 3 an hour for sign-ups without the widget.
+  - The iPhone app can't show the widget, so its sign-ups use the stricter limit. The app-wide 30 an hour cap now only applies to those, so bots can't block web sign-ups.
+- **Off until set up.** With no keys set, nothing changes.
+- **To switch it on** (keys are pasted from the Cloudflare tab into the Vercel tab, never saved on a computer):
+  1. Run migration 042.
+  2. dash.cloudflare.com → Turnstile → Add widget: name ViewPal, hostnames `viewpal.app` and `property-search-4jcc.vercel.app`, mode Managed.
+  3. Vercel → Settings → Environment Variables:
+     - `VITE_TURNSTILE_SITE_KEY` = the site key
+     - `TURNSTILE_SECRET_KEY` = the secret key
+  4. Redeploy. Both keys are needed together: the site key is built into the page.
+
 ## Architecture
 
 | Part | Where | Notes |

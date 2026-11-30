@@ -32,12 +32,19 @@ import { setPreferenceByToken } from "./_lib/email-prefs.js";
 import { withCors } from "./_lib/cors.js";
 import { handleResendConfirmation, sendConfirmEmail } from "./_lib/confirm-email.js";
 import { agentFromInvite, claimBooking, claimSummary, guestBooking, setReferral } from "./_lib/buyer-referrals.js";
+import { botCheckEnabled, underAddressLimit, verifyHuman } from "./_lib/bot-check.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVITE_RE = /^[0-9a-f]{24}$/;
 const MAX_MEMBERS = 4;
 // Cheap brake on scripted sign-ups: new households across everyone, per hour.
+// With bot protection on (_lib/bot-check.js) it only applies to sign-ups
+// that came without the web check (the iPhone app), so a script can't use it
+// to block real web sign-ups.
 const MAX_NEW_HOUSEHOLDS_PER_HOUR = 30;
+// Per network address: any sign-up, and sign-ups without the web check.
+const MAX_SIGNUPS_PER_ADDRESS_PER_HOUR = 10;
+const MAX_UNCHECKED_SIGNUPS_PER_ADDRESS_PER_HOUR = 3;
 
 function clean(value, max) {
   if (typeof value !== "string") return "";
@@ -125,6 +132,19 @@ async function handlePost(req, res) {
     return res.status(400).json({ error: "Password must be 8 to 72 characters" });
   }
 
+  // Bot protection. Web forms send Cloudflare's token; the iPhone app can't,
+  // so without one the stricter per-address limit applies instead.
+  const checked = Boolean(body.humanToken) && botCheckEnabled();
+  if (body.humanToken && !(await verifyHuman(req, body.humanToken))) {
+    return res.status(400).json({ error: "We couldn't confirm you're not a robot. Please try again." });
+  }
+  if (!(await underAddressLimit(req, "signup", MAX_SIGNUPS_PER_ADDRESS_PER_HOUR, 60))) {
+    return res.status(429).json({ error: "Too many sign-ups from here. Please try again in an hour." });
+  }
+  if (!checked && botCheckEnabled() && !(await underAddressLimit(req, "signup_unchecked", MAX_UNCHECKED_SIGNUPS_PER_ADDRESS_PER_HOUR, 60))) {
+    return res.status(429).json({ error: "Too many sign-ups from here. Please try again in an hour." });
+  }
+
   // From a guest booking: the account must use the email they booked with,
   // and the booking mustn't belong to anyone yet.
   let claim = null;
@@ -148,7 +168,7 @@ async function handlePost(req, res) {
     if (invite.full) {
       return res.status(409).json({ error: "This household already has the maximum number of people." });
     }
-  } else {
+  } else if (!checked) {
     const since = new Date(Date.now() - 3600000).toISOString();
     const { count } = await supabaseAdmin
       .from("households")

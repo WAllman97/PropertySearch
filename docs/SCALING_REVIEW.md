@@ -36,8 +36,8 @@ Items 2-4 need migration `039_cleanup_and_indexes.sql` run in Supabase.
 | # | Weak point | Decision |
 |---|---|---|
 | 13 | **Any agent can list any home** (even a trial agent with no code), then sees the buyers who book it, with their buying position | Allow only one active agent per home? Joint agents exist, so maybe "second agent needs approval on /admin" |
-| 14 | **Guest booking form needs no login**: a script can fill a listing's diary and send emails to any address typed in | Add a captcha (Cloudflare Turnstile is free) or an email-confirm step before the booking holds the slot |
-| 15 | **Buyer sign-up cap is app-wide** (30 an hour): a script can block all real sign-ups | Per-IP limit or captcha |
+| 14 | **Guest booking form needs no login**: a script can fill a listing's diary and send emails to any address typed in | **Done 30 Nov:** Cloudflare Turnstile on the booking form, plus 10 bookings an hour per network address (migration 042). Live once the keys are set |
+| 15 | **Buyer sign-up cap is app-wide** (30 an hour): a script can block all real sign-ups | **Done 30 Nov:** web sign-ups need Turnstile and skip the app-wide cap; app sign-ups (no widget) are limited to 3 an hour per address; 10 an hour per address overall |
 | 16 | **Email volume vs Resend**: rough estimate 1-2 emails a day per active buyer and up to 2 per agent. The free plan (100/day) runs out at about 50 active buyers; Pro (50k/month) at roughly 700-1,000 | Upgrade Resend before launch; consider a daily digest of new matches instead of one email per listing |
 | 17 | **Sending a listing to many buyers** fires every email at once: Resend rate-limits most, failures are silent, and those buyers are marked "sent" so never get it | Move sends to a queue table worked by a job, mark sent only after success |
 | 18 | **Price cuts** find saved copies with a `%id%` text search and update them one by one: slow, capped at 1,000, can time out half-way | Store an indexed listing key on saved homes and update in bulk |

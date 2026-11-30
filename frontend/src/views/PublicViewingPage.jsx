@@ -3,6 +3,7 @@ import "./AgentPortal.css";
 import { apiUrl } from "../lib/platform";
 import { friendlyError } from "../lib/errors";
 import KeepInViewPal from "../components/KeepInViewPal";
+import HumanCheck, { humanCheckOn } from "../components/HumanCheck";
 
 // Public page an agent shares with buyers: /viewings/<listing id>. Anyone can
 // book one of the agent's times without an account. ?cancel=<token> shows
@@ -184,6 +185,9 @@ function PublicViewingPage({ listingId }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);
+  // Cloudflare's "not a robot" token for the booking (components/HumanCheck).
+  const [humanToken, setHumanToken] = useState("");
+  const [humanReset, setHumanReset] = useState(0);
 
   async function load() {
     const query = `listing=${encodeURIComponent(listingId)}${
@@ -247,17 +251,21 @@ function PublicViewingPage({ listingId }) {
           slotId: selected.id,
           ...form,
           b: state.buyer ? buyerToken : undefined,
+          humanToken: humanToken || undefined,
         }),
       });
       body = await response.json().catch(() => ({}));
     } catch (err) {
       // Network dropped: keep their choice so they can just tap Book again.
       setError(friendlyError(err));
+      setHumanReset((n) => n + 1);
       return;
     } finally {
       setBusy(false);
     }
     if (!response.ok) {
+      // The token was used up: get a fresh one for the next try.
+      setHumanReset((n) => n + 1);
       setError(body.error || "Could not book that viewing");
       setSelected(null);
       load();
@@ -466,7 +474,9 @@ function PublicViewingPage({ listingId }) {
                     value={form.website}
                     onChange={update("website")}
                   />
-                  <button type="submit" className="primary-button" disabled={busy}>
+                  <HumanCheck onToken={setHumanToken} resetKey={humanReset} />
+                  {humanCheckOn && !humanToken && <p className="muted small">Checking you're not a robot...</p>}
+                  <button type="submit" className="primary-button" disabled={busy || (humanCheckOn && !humanToken)}>
                     {busy
                       ? "Booking..."
                       : `Book ${dayFormatter.format(new Date(selected.start))}, ${timeFormatter.format(

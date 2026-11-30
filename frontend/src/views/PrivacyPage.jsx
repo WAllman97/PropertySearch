@@ -162,6 +162,10 @@ function PrivacyPage() {
           <li>postcodes.io: finding where places and postcodes are (only the place or postcode)</li>
           <li>OpenStreetMap: the map tiles shown when you draw a search area</li>
           <li>GitHub: runs our scheduled jobs and keeps our nightly backups, which are encrypted</li>
+          <li>
+            Cloudflare Turnstile: checks that booking and sign-up forms on our website are used by a
+            person, not a bot (it looks at your browser, not your details)
+          </li>
         </ul>
       </section>
 
