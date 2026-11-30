@@ -475,7 +475,6 @@ function PublicViewingPage({ listingId }) {
                     onChange={update("website")}
                   />
                   <HumanCheck onToken={setHumanToken} resetKey={humanReset} />
-                  {humanCheckOn && !humanToken && <p className="muted small">Checking you're not a robot...</p>}
                   <button type="submit" className="primary-button" disabled={busy || (humanCheckOn && !humanToken)}>
                     {busy
                       ? "Booking..."
