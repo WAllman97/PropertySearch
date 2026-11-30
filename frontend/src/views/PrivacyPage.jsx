@@ -133,6 +133,11 @@ function PrivacyPage() {
             only (for example, viewings booked), never individual buyers.
           </li>
           <li>
+            If you sign up from an agent's invite link, or to keep a viewing you booked with them,
+            to note which agent that was. They see how many buyers joined through them, never
+            who.
+          </li>
+          <li>
             To arrange setup calls with agents, with a calendar invite by email.
           </li>
         </ul>

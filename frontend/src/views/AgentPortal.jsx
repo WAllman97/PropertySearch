@@ -3045,6 +3045,62 @@ function ValueReport({ agent, refreshKey }) {
   );
 }
 
+// "Invite your buyers" (migration 041): the agent's own sign-up link for
+// their buyer list. Buyers who join through it (or by keeping a viewing
+// booked on the agent's link) are counted here and in the monthly report;
+// the agent never sees who they are unless they book or make an offer.
+function InviteBuyers({ agent }) {
+  const [invite, setInvite] = useState(null);
+  const url = invite ? `${siteUrl}/invite/${invite.token}` : "";
+  const firstName = (agent.name || "").split(" ")[0];
+  const from = [firstName, agent.agency].filter(Boolean).join(" at ");
+  const message = `Hello,
+
+I'm now booking viewings through ViewPal. It's free for buyers: set up your search once and you'll get new homes from us that match it, book viewings at times that suit you without a phone call, and keep your notes and buying position in one place.
+
+Sign up here: ${url}
+
+${from}`;
+  const [linkCopied, copyLink, linkBox] = useCopy(url);
+  const [textCopied, copyText, textBox] = useCopy(message);
+
+  useEffect(() => {
+    supabase.rpc("my_buyer_invite").then(({ data, error }) => {
+      // Before migration 041 this fails: show nothing.
+      if (!error) setInvite(Array.isArray(data) ? data[0] : data);
+    });
+  }, []);
+
+  if (!invite?.token) return null;
+  return (
+    <section className="card agent-invite-buyers">
+      <h3>Invite your buyers</h3>
+      <p className="muted">
+        Send your buyer list your own ViewPal link. They set up their search once, get your new
+        listings automatically and book viewings without calling you.
+        {invite.joined > 0
+          ? ` ${invite.joined} buyer${invite.joined === 1 ? "" : "s"} joined through you${
+              invite.joined_this_month ? `, ${invite.joined_this_month} this month` : ""
+            }.`
+          : ""}
+      </p>
+      <div className="agent-share">
+        <span className="agent-share-url">{url}</span>
+        <div className="agent-share-buttons">
+          <button type="button" className="secondary-button" onClick={copyLink}>
+            {linkCopied ? "Copied" : "Copy link"}
+          </button>
+          <button type="button" className="secondary-button" onClick={copyText}>
+            {textCopied ? "Copied" : "Copy an email to send"}
+          </button>
+        </div>
+        {linkBox}
+        {textBox}
+      </div>
+    </section>
+  );
+}
+
 // Which tab each getting-started step's target lives on.
 const TARGET_VIEW = { "agent-add-listing": "listings", "agent-listings": "listings", "agent-hours": "settings" };
 
@@ -3274,6 +3330,8 @@ function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgen
           <AgentTrialBanner agent={agent} onChanged={onAgentChanged} openCallFromLink />
 
           <ValueReport agent={agent} refreshKey={listings.length + bookedCount + offers.length} />
+
+          <InviteBuyers agent={agent} />
 
           <AgentGettingStarted
             agentId={agent.user_id}

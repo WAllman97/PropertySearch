@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import "./AgentPortal.css";
 import { apiUrl } from "../lib/platform";
 import { friendlyError } from "../lib/errors";
+import KeepInViewPal from "../components/KeepInViewPal";
 
 // Public page an agent shares with buyers: /viewings/<listing id>. Anyone can
 // book one of the agent's times without an account. ?cancel=<token> shows
-// the cancel screen linked from the confirmation email.
+// the cancel screen linked from the confirmation email; ?join=<token> (also
+// from that email) offers to keep the viewing in a ViewPal account.
 
 const dayFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
@@ -119,9 +121,56 @@ function CancelBooking({ token }) {
   );
 }
 
+// From "Keep this viewing in ViewPal" in a guest's confirmation email.
+function JoinFromBooking({ token }) {
+  const [state, setState] = useState({ loading: true });
+
+  useEffect(() => {
+    fetch(apiUrl(`/api/buyer-signup?claim=${encodeURIComponent(token)}`))
+      .then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) }))
+      .then(({ ok, body }) => setState(ok ? { booking: body.booking } : { error: body.error || "Booking not found" }))
+      .catch((err) => setState({ error: friendlyError(err) }));
+  }, [token]);
+
+  const { booking } = state;
+  return (
+    <div className="booking-shell">
+      {state.loading ? (
+        <p className="muted">Loading...</p>
+      ) : !booking ? (
+        <section className="card">
+          <p className="booking-error">{state.error}</p>
+        </section>
+      ) : (
+        <>
+          <header className="booking-header">
+            <p className="eyebrow">Your viewing</p>
+            <h1>{booking.address}</h1>
+            <p className="muted">
+              {booking.when}
+              {booking.cancelled ? " (cancelled)" : ""}
+            </p>
+          </header>
+          {booking.claimed ? (
+            <section className="card">
+              <p>This viewing is already in a ViewPal account.</p>
+              <a className="primary-button" href="/?view=calendar">
+                Open ViewPal
+              </a>
+            </section>
+          ) : (
+            <KeepInViewPal token={token} name={booking.name} email={booking.email} agency={booking.agency} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function PublicViewingPage({ listingId }) {
   const params = new URLSearchParams(window.location.search);
   const cancelToken = params.get("cancel");
+  const joinToken = params.get("join");
   // From a "new match" email: identifies the buyer, so their details are
   // already filled in (migration 025).
   const buyerToken = params.get("b");
@@ -163,7 +212,7 @@ function PublicViewingPage({ listingId }) {
   }
 
   useEffect(() => {
-    if (!cancelToken) load();
+    if (!cancelToken && !joinToken) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listingId]);
 
@@ -178,6 +227,7 @@ function PublicViewingPage({ listingId }) {
   }, [state.slots]);
 
   if (cancelToken) return <CancelBooking token={cancelToken} />;
+  if (joinToken) return <JoinFromBooking token={joinToken} />;
 
   const update = (key) => (event) => setForm({ ...form, [key]: event.target.value });
 
@@ -213,7 +263,7 @@ function PublicViewingPage({ listingId }) {
       load();
       return;
     }
-    setDone({ slot: selected });
+    setDone({ slot: selected, token: body.cancelToken });
   }
 
   if (state.loading) {
@@ -280,10 +330,15 @@ function PublicViewingPage({ listingId }) {
           </p>
           {listing.notes && <p className="viewing-note">{listing.notes}</p>}
         </section>
-        <p className="booking-footer muted">
-          House hunting? <a href="/">ViewPal</a> tracks listings, price drops and local sold
-          prices for you.
-        </p>
+        {/* Booked without an account: offer one that keeps this viewing. */}
+        {!state.buyer && done.token ? (
+          <KeepInViewPal token={done.token} name={form.name} email={form.email.trim().toLowerCase()} agency={agent.agency} />
+        ) : (
+          <p className="booking-footer muted">
+            House hunting? <a href="/">ViewPal</a> tracks listings, price drops and local sold
+            prices for you.
+          </p>
+        )}
       </div>
     );
   }

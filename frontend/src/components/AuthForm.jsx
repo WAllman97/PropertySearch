@@ -18,10 +18,14 @@ function seenAccountHere() {
 
 // Log in, reset a password, or sign up. Sign-up goes through
 // /api/buyer-signup, which creates a new household, or joins the household
-// whose invite link (/join/<code>) brought them here.
-function AuthForm({ invite = null }) {
+// whose invite link (/join/<code>) brought them here. An estate agent's
+// link for their buyers (/invite/<token>, migration 041) names the agent and
+// records that they brought this buyer.
+function AuthForm({ invite = null, agentInvite = null }) {
   // "login" | "forgot" | "signup" | "check" (confirm your email) | "unconfirmed"
-  const [mode, setMode] = useState(() => (invite || !seenAccountHere() ? "signup" : "login"));
+  const [mode, setMode] = useState(() => (invite || agentInvite || !seenAccountHere() ? "signup" : "login"));
+  // { name, agency, branch } of the agent whose link this is.
+  const [invitingAgent, setInvitingAgent] = useState(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,6 +44,14 @@ function AuthForm({ invite = null }) {
       })
       .catch(() => setInviteInfo({ error: "Couldn't check the invite link. Please try again." }));
   }, [invite]);
+
+  useEffect(() => {
+    if (!agentInvite || invite) return;
+    fetch(apiUrl(`/api/buyer-signup?agent=${encodeURIComponent(agentInvite)}`))
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => setInvitingAgent(body?.agent || null))
+      .catch(() => {});
+  }, [agentInvite, invite]);
 
   const joining = Boolean(invite && inviteInfo && !inviteInfo.error);
 
@@ -65,13 +77,14 @@ function AuthForm({ invite = null }) {
           password,
           website,
           invite: joining ? invite : undefined,
+          agentInvite: invitingAgent ? agentInvite : undefined,
         }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || "Could not create your account");
 
       // Drop /join/<code> so a refresh doesn't offer to sign up again.
-      if (invite) window.history.replaceState(null, "", "/");
+      if (invite || agentInvite) window.history.replaceState(null, "", "/");
 
       // The account opens once they tap the link we've emailed.
       if (body.confirmEmail) {
@@ -195,6 +208,12 @@ function AuthForm({ invite = null }) {
   if (mode === "signup") {
     return (
       <div className="auth-card">
+        {invitingAgent && !joining && (
+          <p className="eyebrow auth-invited-by">
+            Invited by {invitingAgent.name}
+            {invitingAgent.agency ? `, ${[invitingAgent.agency, invitingAgent.branch].filter(Boolean).join(" ")}` : ""}
+          </p>
+        )}
         <h2>{joining ? `Join ${inviteInfo.householdName}` : "Create an account"}</h2>
         <p className="muted">
           {joining
