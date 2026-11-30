@@ -91,6 +91,21 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
   - Live: migration 040 is run. The workflow proves itself with GitHub's own signed token, so there is no shared secret. Details are in `docs/AGENT_VALUE_FEATURES.md`.
 - **Valuation leads and vendor feedback:** designed in `docs/AGENT_VALUE_FEATURES.md`. The build waits for the agent meeting on 4 Dec.
 
+### 30 Nov: agents bring their buyers (migration 041)
+- **Company details:** VIEWPAL LTD (17608989) is on the privacy policy, which now covers every feature.
+- **Guest bookings become accounts.**
+  - Booking through an agent's link without an account now ends with "Keep this viewing in ViewPal". The confirmation email links to the same card (`/viewings/<listing>?join=<token>`).
+  - A password creates the account with the email they booked with. Already have one? They can log in, or tap "Add to my ViewPal" if signed in.
+  - The home is saved, the viewing goes in their calendar, and the booking is linked to their account, so feedback is asked for and the agent sees their buying position if shared.
+- **Invite your buyers.**
+  - Each agent has a personal sign-up link (`/invite/<token>`), with "Copy link" and "Copy an email to send" on the portal's Today tab.
+  - The sign-up page shows "Invited by …".
+- **Counting.**
+  - New households remember which agent brought them (`households.referred_by_agent`, from the link or a kept booking).
+  - Agents see how many joined (never who). It's in the monthly report too, as "buyers joined ViewPal through you".
+- **To switch it on:** run migration 041. Until then the invite card stays hidden and the rest works without counting.
+- **Code:** `api/_lib/buyer-referrals.js`, `api/_lib/saved-homes.js` (shared with send-listing), `components/KeepInViewPal.jsx`.
+
 ## Architecture
 
 | Part | Where | Notes |

@@ -306,6 +306,8 @@ async function handleBook(req, res) {
     base,
     inCalendar,
     cancelUrl,
+    // No ViewPal account behind this booking: offer one (migration 041).
+    joinUrl: buyer ? null : `${base}/viewings/${listing.id}?join=${booking.cancel_token}`,
   });
 
   return res.status(200).json({ success: true, cancelToken: booking.cancel_token });

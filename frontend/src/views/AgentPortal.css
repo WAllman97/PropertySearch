@@ -1691,6 +1691,39 @@ button.link-button.agent-sheet-cancel {
   font-size: 13px;
 }
 
+/* "Invite your buyers" (migration 041). */
+.agent-invite-buyers h3 {
+  margin: 0 0 6px;
+}
+
+.agent-invite-buyers .agent-share-url {
+  word-break: break-all;
+  font-size: 13px;
+}
+
+/* "Keep this viewing in ViewPal" on the public booking page (041). */
+.keep-in-viewpal h3 {
+  margin: 0 0 6px;
+}
+
+.keep-in-viewpal form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.keep-in-viewpal label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.keep-in-viewpal .primary-button {
+  justify-self: start;
+  text-decoration: none;
+}
+
 /* Clipboard blocked: the link, selected, to copy by hand. */
 .agent-copy-box {
   flex: 1 1 100%;

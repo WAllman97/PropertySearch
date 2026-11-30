@@ -23,6 +23,8 @@ export function reportRows(f) {
     [f.feedback, `feedback ${word(f.feedback, "answer")} from buyers after viewings`],
     [f.homes_sent, `${word(f.homes_sent, "home")} sent to matching buyers`],
     [f.offers, `accepted ${word(f.offers, "offer")} reported by buyers`],
+    // Migration 041: buyers who joined through the branch's link or bookings.
+    [f.buyers_joined, `${word(f.buyers_joined, "buyer")} joined ViewPal through you`],
   ];
   return rows.filter(([n, , always]) => always || n > 0).map(([n, label]) => ({ n: n || 0, label }));
 }

@@ -49,6 +49,14 @@ function getInviteCode() {
   return match ? match[1].toLowerCase() : null;
 }
 
+// An estate agent's link for their own buyers: /invite/<token> (migration
+// 041, Agent portal -> Invite your buyers). Opens sign-up with the agent
+// named; signed-in buyers just see the app.
+function getAgentInvite() {
+  const match = window.location.pathname.match(/^\/invite\/([0-9a-f-]{36})\/?$/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
 // Email links can open a tab directly, e.g. /?view=calendar. The param is
 // then removed from the address, otherwise opening the same link again later
 // looks like "already here" and does nothing. Read once and remembered, so a
@@ -166,6 +174,7 @@ function MainApp() {
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [isAgent, setIsAgent] = useState(false);
   const [invite] = useState(getInviteCode);
+  const [agentInvite] = useState(getAgentInvite);
   // Signed in already and opened a partner's invite: offer to join.
   const [showJoin, setShowJoin] = useState(() => Boolean(getInviteCode()));
   // Settings card to scroll to when another view links there.
@@ -331,7 +340,7 @@ function MainApp() {
             }}
           />
         ) : !user ? (
-          <AuthForm invite={invite} />
+          <AuthForm invite={invite} agentInvite={agentInvite} />
         ) : (
           <>
             {invite && showJoin && (

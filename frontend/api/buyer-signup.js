@@ -8,6 +8,16 @@
 //   POST /api/buyer-signup { action: "resend_confirmation", email, password, next? }
 //        a new confirmation link, for buyers and agents (_lib/confirm-email.js)
 //
+// Agent-led sign-ups (migration 041, _lib/buyer-referrals.js):
+//   GET  ?claim=<booking token>   a guest booking, for "Keep this in ViewPal"
+//   GET  ?agent=<invite token>    the agent whose invite link this is
+//   POST { name, email, password, claim? , agentInvite? }
+//        claim: also save the guest booking's home and viewing to the new
+//        account (the email must be the one they booked with)
+//        agentInvite: the agent's link they signed up from
+//   POST { action: "claim_booking", claim }   signed in: add a guest booking
+//        to the account they already have
+//
 // Without an invite this creates a new household with its own property list.
 // With a partner's invite code (from Settings → Household) the new account
 // joins that household and shares its list, calendar and notifications.
@@ -16,11 +26,12 @@
 // with the service role, unconfirmed: we email a link to confirm the address
 // before they can log in (_lib/confirm-email.js), the same as agents
 // (api/agent-signup.js).
-import { requireUser, supabaseAdmin } from "./_lib/household.js";
+import { requireHouseholdUser, requireUser, supabaseAdmin } from "./_lib/household.js";
 import { listingKey } from "./_lib/listing.js";
 import { setPreferenceByToken } from "./_lib/email-prefs.js";
 import { withCors } from "./_lib/cors.js";
 import { handleResendConfirmation, sendConfirmEmail } from "./_lib/confirm-email.js";
+import { agentFromInvite, claimBooking, claimSummary, guestBooking, setReferral } from "./_lib/buyer-referrals.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVITE_RE = /^[0-9a-f]{24}$/;
@@ -66,6 +77,16 @@ async function handler(req, res) {
 }
 
 async function handleGet(req, res) {
+  if (req.query.claim) {
+    const found = await guestBooking(req.query.claim);
+    if (!found) return res.status(404).json({ error: "This booking link isn't valid any more." });
+    return res.status(200).json({ booking: claimSummary(found) });
+  }
+  if (req.query.agent) {
+    const agent = await agentFromInvite(req.query.agent);
+    if (!agent) return res.status(404).json({ error: "This invite link isn't valid any more." });
+    return res.status(200).json({ agent: { name: agent.name, agency: agent.agency, branch: agent.branch } });
+  }
   const invite = await findInvite(req.query.invite);
   if (!invite) return res.status(404).json({ error: "This invite link isn't valid any more." });
   if (invite.full) return res.status(409).json({ error: "This household is full." });
@@ -83,6 +104,7 @@ async function handlePost(req, res) {
   const body = req.body || {};
   if (body.action === "resend_confirmation") return handleResendConfirmation(req, res);
   if (body.action === "join") return handleJoin(req, res, body);
+  if (body.action === "claim_booking") return handleClaimBooking(req, res, body);
 
   // Honeypot: real users never see or fill this field.
   if (body.website) {
@@ -102,6 +124,20 @@ async function handlePost(req, res) {
   if (password.length < 8 || password.length > 72) {
     return res.status(400).json({ error: "Password must be 8 to 72 characters" });
   }
+
+  // From a guest booking: the account must use the email they booked with,
+  // and the booking mustn't belong to anyone yet.
+  let claim = null;
+  if (body.claim) {
+    claim = await guestBooking(body.claim);
+    if (!claim || claim.booking.buyer_id) {
+      return res.status(400).json({ error: "This booking is already in a ViewPal account, or the link has expired." });
+    }
+    if (claim.booking.buyer_email.toLowerCase() !== email) {
+      return res.status(400).json({ error: `Please use the email you booked with (${claim.booking.buyer_email}).` });
+    }
+  }
+  const invitingAgent = body.agentInvite ? await agentFromInvite(body.agentInvite) : null;
 
   let invite = null;
   if (body.invite) {
@@ -171,6 +207,21 @@ async function handlePost(req, res) {
     return res.status(500).json({ error: "Could not create your account. Please try again." });
   }
 
+  // A failure here mustn't lose the account they've just made: log it.
+  let claimed = false;
+  if (claim) {
+    try {
+      claimed = !(await claimBooking(claim, { householdId, userId })).alreadyClaimed;
+    } catch (claimError) {
+      console.error("Claiming the guest booking failed:", claimError);
+    }
+  }
+  // Which agent brought a brand-new household (not a partner joining one).
+  if (createdHousehold) {
+    if (invitingAgent) await setReferral(createdHousehold, invitingAgent.user_id, "agent_link");
+    else if (claim) await setReferral(createdHousehold, claim.slot.agent_id, "booking");
+  }
+
   // The account is ready; it opens once the email is confirmed. If sending
   // fails they can ask for a new link from the log-in screen.
   let emailed = true;
@@ -182,7 +233,27 @@ async function handlePost(req, res) {
     emailed = false;
   }
 
-  return res.status(200).json({ success: true, joined: Boolean(invite), confirmEmail: true, emailed });
+  return res.status(200).json({ success: true, joined: Boolean(invite), confirmEmail: true, emailed, claimed });
+}
+
+// Signed in already: add a guest booking (and its home) to this account.
+async function handleClaimBooking(req, res, body) {
+  const user = await requireHouseholdUser(req, res);
+  if (!user) return;
+  const found = await guestBooking(body.claim);
+  if (!found) return res.status(404).json({ error: "This booking link isn't valid any more." });
+  if (found.booking.buyer_id === user.id) return res.status(200).json({ success: true, already: true });
+  if (found.booking.buyer_id) {
+    return res.status(409).json({ error: "This booking is already in another ViewPal account." });
+  }
+  try {
+    const result = await claimBooking(found, { householdId: user.householdId, userId: user.id });
+    if (result.alreadyClaimed) return res.status(409).json({ error: "This booking is already in another ViewPal account." });
+    return res.status(200).json({ success: true, saved: Boolean(result.propertyId) });
+  } catch (error) {
+    console.error("claim_booking failed:", error);
+    return res.status(500).json({ error: "Couldn't add it to your ViewPal. Please try again." });
+  }
 }
 
 // An existing account joins a partner's household from their invite link,

@@ -44,7 +44,8 @@ export async function loadSlot(slotId) {
 //   buyer: { name, email, phone }
 //   inCalendar: signed-in buyers get it in their ViewPal calendar
 //   cancelUrl: guests cancel with this private link
-export async function sendBookingEmails({ slot, bookingId, buyer, base, inCalendar, cancelUrl }) {
+//   joinUrl: guests without an account can keep it in ViewPal (migration 041)
+export async function sendBookingEmails({ slot, bookingId, buyer, base, inCalendar, cancelUrl, joinUrl }) {
   const listing = slot.agent_listings;
   const agent = slot.agents;
   const when = slotLabel(slot);
@@ -123,7 +124,14 @@ export async function sendBookingEmails({ slot, bookingId, buyer, base, inCalend
             : `The calendar invite is attached. Can't make it?
                <a href="${escapeHtml(cancelUrl)}" style="color:#223a33;font-weight:bold;">Cancel this viewing</a>
                so someone else can have the time.`
-        }</p>`
+        }</p>${
+          joinUrl
+            ? `<p style="margin:16px 0 0;padding:12px 14px;background:#f8f6f2;border-radius:10px;font-size:14px;">
+               <strong>Keep this viewing in ViewPal.</strong> A free account puts it in your calendar
+               with a reminder, saves the home with your notes, and keeps every agent's viewings in
+               one place. <a href="${escapeHtml(joinUrl)}" style="color:#223a33;font-weight:bold;">Create your free account</a></p>`
+            : ""
+        }`
       ),
       ics: ics(`Viewing: ${address}`, [
         `Agent: ${agentLabel(agent)}`,

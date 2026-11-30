@@ -19,7 +19,7 @@
 import { requireUser, supabaseAdmin, underRateLimit } from "./_lib/household.js";
 import { appBaseUrl } from "./_lib/booking.js";
 import { emailLayout, escapeHtml, sendEmail } from "./_lib/email.js";
-import { listingKey } from "./_lib/listing.js";
+import { addToHouseholdList } from "./_lib/saved-homes.js";
 import { agentLabel, detailRow } from "./_lib/viewings.js";
 import { sendToUsers } from "./_lib/push.js";
 import { withCors } from "./_lib/cors.js";
@@ -30,58 +30,11 @@ import { emailPrefs, unsubscribeFooter, unsubscribeLinks } from "./_lib/email-pr
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_SENDS_PER_DAY = 30;
-// Statuses a household gave a property to say "not for us": don't re-add.
-const DISMISSED = ["ignored", "archived", "lost"];
 
 export default withCors(handler);
 
 function priceText(price) {
   return price ? `£${Number(price).toLocaleString("en-GB")}` : "";
-}
-
-// The household's row for this listing, matched by portal id so different
-// URL forms of the same listing count as one.
-async function findProperty(listing, householdId) {
-  const key = listingKey(listing.listing_url);
-  const portalId = key.split(":")[1];
-  const { data } = await supabaseAdmin
-    .from("properties")
-    .select("id, status, listing_url")
-    .eq("household_id", householdId)
-    .ilike("listing_url", `%${portalId}%`);
-  return (data || []).find((p) => listingKey(p.listing_url) === key) || null;
-}
-
-async function addToHouseholdList(listing, householdId) {
-  const existing = await findProperty(listing, householdId);
-  if (existing) return { property: existing, dismissed: DISMISSED.includes(existing.status) };
-
-  const [source, portalId] = listingKey(listing.listing_url).split(":");
-  const { data, error } = await supabaseAdmin
-    .from("properties")
-    .insert({
-      household_id: householdId,
-      source,
-      listing_id: portalId,
-      title: listing.address,
-      address: listing.address,
-      price: listing.price,
-      initial_price: listing.price,
-      bedrooms: listing.bedrooms,
-      image_url: listing.image_url || "",
-      listing_url: listing.listing_url,
-      postcode: listing.postcode,
-      property_type: listing.property_type,
-      date_found: new Date().toISOString().split("T")[0],
-    })
-    .select("id, status")
-    .single();
-
-  if (error) {
-    console.error("Could not add sent listing to properties:", error);
-    return { property: null, dismissed: false };
-  }
-  return { property: data, dismissed: false };
 }
 
 // The booking page for this buyer: their private token fills in their
