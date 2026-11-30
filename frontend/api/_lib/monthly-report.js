@@ -54,9 +54,16 @@ export function monthRange(key) {
 }
 
 
+// Demo logins (scripts/seed-demo.mjs, for App Store review): never sent a
+// report, and not counted as a branch here (the inbox may not exist, and a
+// bounce hurts our sending reputation). /admin still lists them as usual.
+export const DEMO_EMAILS = new Set(["appreview.agent@viewpal.co.uk", "appreview.buyer@viewpal.co.uk", "sam.taylor@viewpal.co.uk"]);
+const isDemo = (agent) => DEMO_EMAILS.has(String(agent.email || "").trim().toLowerCase());
+
 // Every agent, grouped into branches: { key, label, agents[] }. A branch is
-// a sign-up code, or one agent without a code. Cancelled branches, and
-// trial agents whose trial ended before the month began, are left out.
+// a sign-up code, or one agent without a code. Cancelled branches, demo
+// logins, and trial agents whose trial ended before the month began, are
+// left out.
 async function loadBranches(range) {
   const agents = [];
   for (let from = 0; ; from += 1000) {
@@ -78,6 +85,7 @@ async function loadBranches(range) {
 
   const branches = new Map();
   for (const agent of agents) {
+    if (isDemo(agent)) continue;
     if (!agent.signup_code && agent.trial_ends_at && new Date(agent.trial_ends_at) < range.from) continue;
     const key = agent.signup_code || `agent:${agent.user_id}`;
     if (planOf.get(key) === "cancelled") continue;

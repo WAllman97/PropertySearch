@@ -35,6 +35,8 @@ const BUYER_EMAIL = "sam.taylor@viewpal.co.uk";
 // Earlier demo logins, removed on every run so they don't linger.
 const OLD_EMAILS = ["appreview.buyer@viewpal.co.uk"];
 const AGENT_EMAIL = "appreview.agent@viewpal.co.uk";
+// If these addresses change, update DEMO_EMAILS in api/_lib/monthly-report.js
+// too (demo logins get no monthly report email).
 const LOGINS_FILE = path.resolve(process.cwd(), "../docs/app-review-logins.local.md");
 
 const DAY = 86400000;
