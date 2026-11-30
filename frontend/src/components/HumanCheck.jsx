@@ -37,16 +37,16 @@ export default function HumanCheck({ onToken, resetKey = 0 }) {
   const box = useRef(null);
   const latest = useRef(onToken);
   latest.current = onToken;
-  // Cloudflare couldn't be reached or refused this browser: say so, since
-  // the button stays off without a token.
-  const [failed, setFailed] = useState(false);
+  // "checking" until Cloudflare answers, then "passed" or "failed". Only
+  // one message shows: while checking, or why the button stays off.
+  const [status, setStatus] = useState("checking");
 
   useEffect(() => {
     if (!humanCheckOn) return undefined;
     let widgetId;
     let gone = false;
     latest.current("");
-    setFailed(false);
+    setStatus("checking");
     loadTurnstile()
       .then((turnstile) => {
         if (gone || !box.current) return;
@@ -55,18 +55,22 @@ export default function HumanCheck({ onToken, resetKey = 0 }) {
           // Invisible unless Cloudflare wants the visitor to tick a box.
           appearance: "interaction-only",
           callback: (token) => {
-            setFailed(false);
+            setStatus("passed");
             latest.current(token);
           },
-          "expired-callback": () => latest.current(""),
+          // Tokens last 5 minutes; Cloudflare fetches a fresh one itself.
+          "expired-callback": () => {
+            setStatus("checking");
+            latest.current("");
+          },
           "error-callback": () => {
-            setFailed(true);
+            setStatus("failed");
             latest.current("");
           },
         });
       })
       .catch(() => {
-        setFailed(true);
+        setStatus("failed");
         latest.current("");
       });
     return () => {
@@ -79,7 +83,8 @@ export default function HumanCheck({ onToken, resetKey = 0 }) {
   return (
     <>
       <div ref={box} className="human-check" />
-      {failed && (
+      {status === "checking" && <p className="muted small">Checking you're not a robot...</p>}
+      {status === "failed" && (
         <p className="booking-error">
           We couldn't run the "not a robot" check. Please refresh the page, or try another browser or
           network.
