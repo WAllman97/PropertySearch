@@ -3,10 +3,16 @@ import "./AgentPortal.css";
 // Public privacy policy: /privacy. Apple needs a URL for this in App Store
 // Connect, and links it from the app listing.
 //
-// DRAFT: review before launch (company name, contact address, and anything
-// that changes in how data is used). Not legal advice.
-const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || "[contact email]";
-const UPDATED = "19 November 2026";
+// Review whenever how data is used changes. Not legal advice.
+const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || "hello@viewpal.app";
+const UPDATED = "30 November 2026";
+
+// The data controller (Companies House).
+const COMPANY = {
+  name: "VIEWPAL LTD",
+  number: "17608989",
+  address: "5 The Green, Diseworth, Derby, DE74 2QN",
+};
 
 function PrivacyPage() {
   return (
@@ -16,6 +22,15 @@ function PrivacyPage() {
         <h1>Privacy policy</h1>
         <p className="muted">Last updated {UPDATED}</p>
       </header>
+
+      <section className="card">
+        <h3>Who we are</h3>
+        <p>
+          ViewPal is run by {COMPANY.name}, a company registered in England and Wales (company
+          number {COMPANY.number}), registered office: {COMPANY.address}. We are the data
+          controller for the personal data described here. Contact us at {CONTACT_EMAIL}.
+        </p>
+      </section>
 
       <section className="card">
         <h3>What we collect</h3>
