@@ -56,15 +56,35 @@ function PrivacyPage() {
             document as proof (a mortgage agreement or proof of funds), stored privately.
           </li>
           <li>
+            <strong>Cost estimates (optional):</strong> whether you're a first-time buyer, and
+            your mortgage rate and term, used to estimate stamp duty and monthly payments. Only
+            your household sees these.
+          </li>
+          <li>
+            <strong>At viewings:</strong> photos you take, your must-haves checklist and your
+            ticks against it. These stay private to your household; agents never see them.
+          </li>
+          <li>
+            <strong>Viewing feedback (optional):</strong> after a viewing, your answer (for
+            example "Maybe") and an optional short note.
+          </li>
+          <li>
             <strong>Offers:</strong> if you tell us an offer was accepted, the property and amount.
           </li>
           <li>
             <strong>Estate agents:</strong> your name, agency, branch, phone and email, the
-            listings you add and the viewing times you publish.
+            listings you add and the viewing times you publish. If a buyer invited you, which
+            household did, and any setup call you book with us (time, phone or video, and any note
+            you add).
           </li>
           <li>
             <strong>Viewing bookings:</strong> the name, email and phone number a buyer enters
             when booking, which we pass to the agent for that viewing.
+          </li>
+          <li>
+            <strong>Agents not on ViewPal:</strong> if you ask for a viewing or invite an agent
+            who isn't on ViewPal, the agent's name and email address you give us. Agents can ask
+            us never to email them again.
           </li>
           <li>
             <strong>Phone notifications:</strong> if you turn them on, a notification token for
@@ -72,8 +92,8 @@ function PrivacyPage() {
           </li>
         </ul>
         <p>
-          We don't collect your phone's location, contacts or photos, and we don't track you
-          across other apps or websites.
+          We don't collect your phone's location or contacts, we only see photos you choose to
+          add, and we don't track you across other apps or websites.
         </p>
       </section>
 
@@ -99,7 +119,29 @@ function PrivacyPage() {
             To ask the selling agent to confirm an offer you report as accepted. They see the
             amount and your name.
           </li>
+          <li>
+            To pass your viewing feedback to that viewing's agent, with your name. Agents can
+            also share a report with the home's seller: it shows counts, dates, feedback, offers
+            and price changes, but never buyers' names or contact details.
+          </li>
+          <li>
+            To email a viewing request, with your name, contact details and the times you
+            picked, to an agent who isn't on ViewPal, or to invite them to join.
+          </li>
+          <li>
+            To email agents a monthly summary of what ViewPal did for their branch. It has totals
+            only (for example, viewings booked), never individual buyers.
+          </li>
+          <li>
+            To arrange setup calls with agents, with a calendar invite by email.
+          </li>
         </ul>
+        <p>
+          You choose what each agent gets: in Settings you can stop an agent seeing your buying
+          position or sending you homes. Emails about new homes, price cuts and the monthly
+          report have an unsubscribe link. Booking emails always go, because they're about
+          viewings you've arranged.
+        </p>
         <p>We don't sell your data or use it for advertising.</p>
       </section>
 
@@ -114,6 +156,7 @@ function PrivacyPage() {
           <li>Apple: delivering phone notifications</li>
           <li>postcodes.io: finding where places and postcodes are (only the place or postcode)</li>
           <li>OpenStreetMap: the map tiles shown when you draw a search area</li>
+          <li>GitHub: runs our scheduled jobs and keeps our nightly backups, which are encrypted</li>
         </ul>
       </section>
 
@@ -126,6 +169,10 @@ function PrivacyPage() {
           Agents: Delete account at the bottom of the agent page, which removes their profile,
           listings and viewing times and tells buyers with upcoming viewings. You can also ask us
           to delete your data, or for a copy of it, by emailing {CONTACT_EMAIL}.
+        </p>
+        <p>
+          Deleted data can stay in our encrypted backups for up to 30 days before it's gone for
+          good. Viewing times that nobody booked are deleted the day after they pass.
         </p>
       </section>
 
