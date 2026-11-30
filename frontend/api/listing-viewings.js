@@ -25,11 +25,14 @@ import {
 import { listingKey } from "./_lib/listing.js";
 import { withCors } from "./_lib/cors.js";
 import { sendToUsers } from "./_lib/push.js";
+import { underAddressLimit, verifyHuman } from "./_lib/bot-check.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Per listing, protects agents from form spam.
 const MAX_BOOKINGS_PER_LISTING_PER_HOUR = 40;
+// Per network address, across all listings (migration 042).
+const MAX_BOOKINGS_PER_ADDRESS_PER_HOUR = 10;
 
 function clean(value, max) {
   if (value === undefined || value === null) return "";
@@ -218,6 +221,15 @@ async function handleBook(req, res) {
 
   // Honeypot: real users never see or fill this field.
   if (body.website) return res.status(200).json({ success: true });
+
+  // Bot protection (_lib/bot-check.js): this form is web only, so it always
+  // needs Cloudflare's token once that's switched on.
+  if (!(await verifyHuman(req, body.humanToken))) {
+    return res.status(400).json({ error: "We couldn't confirm you're not a robot. Please try again." });
+  }
+  if (!(await underAddressLimit(req, "guest_booking", MAX_BOOKINGS_PER_ADDRESS_PER_HOUR, 60))) {
+    return res.status(429).json({ error: "Too many bookings from here. Please try again later." });
+  }
 
   // From their "new match" email: we know who they are. Otherwise, if the
   // email typed in is a buyer who saved this home, link it to them.

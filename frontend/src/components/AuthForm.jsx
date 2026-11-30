@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { apiUrl, siteUrl } from "../lib/platform";
 import { CheckYourEmail } from "./ConfirmEmail";
+import HumanCheck, { humanCheckOn } from "./HumanCheck";
 
 // Has anyone logged in on this device before? Then open on Log In; a new
 // person (most App Store downloads) gets Create account first. Set by App.jsx
@@ -34,6 +35,10 @@ function AuthForm({ invite = null, agentInvite = null }) {
   const [message, setMessage] = useState("");
   // { householdName } once the invite is checked, or { error }.
   const [inviteInfo, setInviteInfo] = useState(null);
+  // Cloudflare's "not a robot" token for sign-up, on the website only
+  // (components/HumanCheck); the app's sign-ups get a per-address limit.
+  const [humanToken, setHumanToken] = useState("");
+  const [humanReset, setHumanReset] = useState(0);
 
   useEffect(() => {
     if (!invite) return;
@@ -78,9 +83,12 @@ function AuthForm({ invite = null, agentInvite = null }) {
           website,
           invite: joining ? invite : undefined,
           agentInvite: invitingAgent ? agentInvite : undefined,
+          humanToken: humanToken || undefined,
         }),
       });
       const body = await response.json().catch(() => ({}));
+      // Each token works once: a fresh one for any next try.
+      if (!response.ok) setHumanReset((n) => n + 1);
       if (!response.ok) throw new Error(body.error || "Could not create your account");
 
       // Drop /join/<code> so a refresh doesn't offer to sign up again.
@@ -274,7 +282,8 @@ function AuthForm({ invite = null, agentInvite = null }) {
             onChange={(event) => setWebsite(event.target.value)}
           />
 
-          <button type="submit" className="primary-button" disabled={loading}>
+          <HumanCheck onToken={setHumanToken} resetKey={humanReset} />
+          <button type="submit" className="primary-button" disabled={loading || (humanCheckOn && !humanToken)}>
             {loading ? "Creating your account..." : joining ? "Join" : "Create account"}
           </button>
         </form>
