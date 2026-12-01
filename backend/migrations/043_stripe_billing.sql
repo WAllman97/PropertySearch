@@ -33,6 +33,9 @@ create unique index if not exists branch_billing_stripe_customer on branch_billi
 
 -- 3. The calling agent's plan ---------------------------------------------------------------
 
+-- Dropped first: an earlier draft of this migration made it with fewer
+-- columns, and Postgres can't change a function's columns in place.
+drop function if exists my_branch_billing();
 create or replace function my_branch_billing()
 returns table (
   branch_key text,
@@ -96,6 +99,7 @@ revoke all on function admin_set_branch_founder(text, boolean) from public, anon
 grant execute on function admin_set_branch_founder(text, boolean) to authenticated;
 
 -- Stripe details per branch for /admin (admin_metrics has the plan and fee).
+drop function if exists admin_branch_billing();
 create or replace function admin_branch_billing()
 returns table (
   branch_key text,
