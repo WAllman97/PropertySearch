@@ -55,7 +55,7 @@ set search_path = public
 as $$
 declare
   me agents;
-  branch text;
+  v_branch text;
   districts text[];
   d text;
   min_n constant integer := 5;
@@ -72,7 +72,7 @@ begin
   if p_bedrooms is not null and (p_bedrooms < 0 or p_bedrooms > 10) then
     raise exception 'bedrooms out of range' using errcode = '22023';
   end if;
-  branch := coalesce(me.signup_code, 'agent:' || me.user_id);
+  v_branch := coalesce(me.signup_code, 'agent:' || me.user_id);
 
   -- The branch's districts: where its live listings are, busiest first.
   select coalesce(array_agg(x.district order by x.n desc, x.district), '{}')
@@ -81,7 +81,7 @@ begin
     select postcode_district(l.postcode) as district, count(*) as n
     from agent_listings l
     join agents a on a.user_id = l.agent_id
-    where coalesce(a.signup_code, 'agent:' || a.user_id) = branch
+    where coalesce(a.signup_code, 'agent:' || a.user_id) = v_branch
       and l.is_active and postcode_district(l.postcode) is not null
     group by 1
   ) x;
