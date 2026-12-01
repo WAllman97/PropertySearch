@@ -127,6 +127,13 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             -quiet build
 
+      # Each fresh GitHub Mac makes a new development certificate to archive
+      # with; left behind, they hit Apple's limit and builds fail (1 Dec
+      # 2026). Note which exist now, and revoke any new ones at the end.
+      - name: Note signing certificates before the build
+        if: steps.mode.outputs.signed == 'true'
+        run: ASC_KEY_PATH="$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" node scripts/asc-certs.mjs snapshot "$RUNNER_TEMP/certs-before.json"
+
       - name: Archive (signed)
         if: steps.mode.outputs.signed == 'true'
         run: |
@@ -169,6 +176,11 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "### Build $BUILD_NUMBER $([ "$DESTINATION" = upload ] && echo 'uploaded: it appears in App Store Connect → TestFlight in 10–30 minutes' || echo 'built, not uploaded')" >> "$GITHUB_STEP_SUMMARY"
+
+      # Even when the build failed: a failed archive can still have made one.
+      - name: Revoke the certificate this run made
+        if: always() && steps.mode.outputs.signed == 'true'
+        run: ASC_KEY_PATH="$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" node scripts/asc-certs.mjs revoke-new "$RUNNER_TEMP/certs-before.json"
 
       - name: Remove the key
         if: always()
