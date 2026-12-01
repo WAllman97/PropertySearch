@@ -43,7 +43,9 @@ export const PLANS = {
 // Not a choice agents see: offered only to founder branches.
 export const FOUNDER = { label: "Founder rate", amount: 10000, interval: "month", count: 1, perMonth: 100, freeMonths: 3, untilMonth: 12 };
 const ALL_PRICES = { ...PLANS, founder: FOUNDER };
-const PRODUCT_NAME = "ViewPal for estate agents (per branch)";
+// The API version this was tested against (the ViewPal account's, Dec 2026).
+const STRIPE_VERSION = "2026-11-18.endive";
+const PRODUCT_NAME ="ViewPal for estate agents (per branch)";
 
 export const billingEnabled = () => Boolean(process.env.STRIPE_SECRET_KEY);
 const chargeVat = () => String(process.env.STRIPE_CHARGE_VAT || "").toLowerCase() === "true";
@@ -72,6 +74,8 @@ export async function stripe(method, path, params) {
     method,
     headers: {
       Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+      // Pinned, so a change to the account's default version can't break us.
+      "Stripe-Version": STRIPE_VERSION,
       ...(method === "GET" ? {} : { "Content-Type": "application/x-www-form-urlencoded" }),
     },
     body: method === "GET" ? undefined : body,
@@ -225,31 +229,39 @@ export function addMonths(unixSeconds, n) {
 // A founder subscription's timetable in Stripe: £100 a month (after the free
 // trial) until month 12 ends, then £149 a month for good ("release" leaves an
 // ordinary subscription). Done once, straight after checkout. -> schedule id
+// If an earlier try made the schedule but didn't finish setting it, this
+// finishes it (the schedule's metadata says when it's done).
 async function scheduleFounder(sub) {
-  if (sub.schedule) return typeof sub.schedule === "string" ? sub.schedule : sub.schedule.id;
+  const existingId = typeof sub.schedule === "string" ? sub.schedule : sub.schedule?.id;
+  const schedule = existingId
+    ? await stripe("GET", `subscription_schedules/${existingId}`)
+    : await stripe("POST", "subscription_schedules", { from_subscription: sub.id });
+  if (schedule.metadata?.viewpal === "founder") return schedule.id;
   const prices = await ensurePrices();
-  const created = await stripe("POST", "subscription_schedules", { from_subscription: sub.id });
-  const first = created.phases?.[0];
+  const first = schedule.phases?.[0];
   const start = sub.start_date || first?.start_date;
-  await stripe("POST", `subscription_schedules/${created.id}`, {
+  const founderEnds = addMonths(start, FOUNDER.untilMonth);
+  await stripe("POST", `subscription_schedules/${schedule.id}`, {
     end_behavior: "release",
     metadata: { viewpal: "founder", branch_key: sub.metadata?.branch_key || "" },
     phases: [
       {
         start_date: first?.start_date || start,
-        end_date: addMonths(start, FOUNDER.untilMonth),
+        end_date: founderEnds,
         items: [{ price: prices.founder, quantity: 1 }],
         ...(sub.trial_end ? { trial_end: sub.trial_end } : {}),
         proration_behavior: "none",
       },
       {
+        // One month at £149, then "release" carries on at £149. (An end
+        // date, not "iterations": newer Stripe API versions dropped that.)
         items: [{ price: prices.month, quantity: 1 }],
-        iterations: 1,
+        end_date: addMonths(founderEnds, 1),
         proration_behavior: "none",
       },
     ],
   });
-  return created.id;
+  return schedule.id;
 }
 
 const intervalOf = (recurring) =>
@@ -276,8 +288,10 @@ export async function syncBranch(branchKey) {
     const interval = intervalOf(item?.price?.recurring);
     const periodEnd = sub.current_period_end ?? item?.current_period_end;
     const isFounder = sub.metadata?.founder === "1";
-    // A new founder subscription gets its £100-then-£149 timetable once.
-    if (isFounder && !sub.schedule && ["trialing", "active"].includes(sub.status)) {
+    // A founder subscription still on the £100 price gets its £100-then-£149
+    // timetable (or has a half-made one finished). Once released onto £149
+    // the price no longer matches, so it's never scheduled again.
+    if (isFounder && item?.price?.unit_amount === FOUNDER.amount && ["trialing", "active"].includes(sub.status)) {
       sub.schedule = await scheduleFounder(sub);
     }
     if (isFounder && !row.founder_started_at) {
