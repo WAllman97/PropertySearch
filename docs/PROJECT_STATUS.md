@@ -120,6 +120,21 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 1 Dec: Buyer demand card for agents (migration 045, network effect point 4)
+- **Where:** Agent portal → Today → "Buyer demand", under "Invite your buyers".
+- **What agents see:** anonymous totals of active ViewPal buyers looking in a postcode district, from any agency:
+  - how many buyers there are
+  - budget bands
+  - typical budget (median, rounded to £5k)
+  - bedrooms wanted
+  - types they'd consider
+  - % ready to proceed (only buyers who share their position)
+  - viewing feedback mix in the district (last 90 days)
+- **Choosing the area:** filters for bedrooms and type. The district defaults to the branch's busiest listing district, and agents can look up any other district.
+- **Privacy:** never who. The typical budget, readiness and feedback only show once 5+ buyers or answers are behind them, and the database enforces this. The privacy policy has a line about it.
+- **Not yet:** *why* buyers turn homes down. Feedback is only "not for us / maybe / second look" plus a private note, so the reasons need structured choices in the feedback form first.
+- **Setup:** run `045_buyer_demand.sql`.
+
 ### 1 Dec: Network health on /admin (migration 044)
 - **North star:** active buyers connected to 2+ estate agencies. A card above "Health" on /admin.
 - **Also shows (last 30 days):**

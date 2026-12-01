@@ -1907,3 +1907,112 @@ button.link-button.agent-sheet-cancel {
 .agent-billing-founder .link-button {
   margin-left: 12px;
 }
+
+/* Buyer demand (migration 045) */
+.agent-demand-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: flex-end;
+  margin: 8px 0 14px;
+}
+
+.agent-demand-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.agent-demand-lookup {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.agent-demand-lookup input {
+  width: 7.5em;
+}
+
+.agent-demand-headline {
+  font-size: 1.05rem;
+  margin: 0 0 14px;
+}
+
+.agent-demand-headline strong {
+  font-size: 1.6rem;
+  margin-right: 2px;
+}
+
+.agent-demand-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 20px;
+  margin-bottom: 14px;
+}
+
+.agent-demand h4 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.agent-demand-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.agent-demand-bars li {
+  display: grid;
+  grid-template-columns: 7.5em 1fr 2em;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+  font-size: 0.85rem;
+}
+
+.agent-demand-bars strong {
+  text-align: right;
+}
+
+.agent-demand-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.agent-demand-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.agent-demand-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agent-demand-facts > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.agent-demand-facts strong {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 640px) {
+  .agent-demand-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.agent-demand .muted {
+  color: var(--muted);
+}
+
+.agent-demand .small {
+  font-size: 0.8rem;
+}
