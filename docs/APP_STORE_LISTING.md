@@ -160,9 +160,13 @@ tools in the app (checked 26 Nov 2026). Push notification tokens are
 stored to send notifications; Apple doesn't treat these as a "Device ID",
 so they aren't declared.
 
-Check this list again whenever a feature adds a new kind of data (for
-example, payment details once agent billing goes live: Stripe takes card
-details on its own page, but billing names and addresses would count).
+Check this list again whenever a feature adds a new kind of data.
+
+Agent billing (30 Nov, migration 043) is website-only: the iPhone app shows a
+branch's plan but has no subscribe or payment step, so the app itself
+collects no payment details, billing names or addresses. If the app ever
+gets a subscribe button, it needs Apple's in-app purchase rules checked
+first, and Purchases / Financial Info added here.
 
 ## Export compliance
 

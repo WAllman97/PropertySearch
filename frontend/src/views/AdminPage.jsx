@@ -132,8 +132,33 @@ const monthLabel = (iso) =>
 
 // One branch (pricing is per branch): its people, activity added up across
 // them, and one plan and fee (migration 021).
-function BranchRow({ branch, onSaved }) {
+// Stripe status words for the Founder / Stripe column (migration 043).
+const STRIPE_STATUS = {
+  trialing: "free months",
+  active: "active",
+  past_due: "payment failed",
+  canceled: "ended",
+  unpaid: "unpaid",
+  incomplete: "not finished",
+};
+
+function BranchRow({ branch, stripe, onSaved }) {
   const [plan, setPlan] = useState(branch.plan);
+  const [founderBusy, setFounderBusy] = useState(false);
+
+  // Tick a branch for the founder rate (3 months free, then £100 a month to
+  // month 12): it then shows on that branch's "Your plan". Once they've
+  // started it, the tick can't be taken back here.
+  async function setFounder(on) {
+    setFounderBusy(true);
+    const { error } = await supabase.rpc("admin_set_branch_founder", { p_branch: branch.branch_key, p_on: on });
+    setFounderBusy(false);
+    if (error) {
+      window.alert(/function/i.test(error.message) ? "Run migration 043 first." : error.message);
+      return;
+    }
+    onSaved();
+  }
   const [fee, setFee] = useState(branch.monthly_fee ?? "");
   const [busy, setBusy] = useState(false);
   const changed = plan !== branch.plan || String(fee) !== String(branch.monthly_fee ?? "");
@@ -216,6 +241,24 @@ function BranchRow({ branch, onSaved }) {
         />
       </td>
       <td>
+        <label className="admin-founder">
+          <input
+            type="checkbox"
+            checked={Boolean(stripe?.founder)}
+            disabled={founderBusy || Boolean(stripe?.founder_started_at)}
+            onChange={(e) => setFounder(e.target.checked)}
+          />
+          {stripe?.founder_started_at ? "started" : "founder"}
+        </label>
+        {stripe?.stripe_status && (
+          <div className={stripe.stripe_status === "past_due" ? "admin-flag" : "muted"}>
+            {STRIPE_STATUS[stripe.stripe_status] || stripe.stripe_status}
+            {stripe.billing_interval ? ` · ${stripe.billing_interval}ly` : ""}
+            {stripe.cancel_at_period_end ? " · cancelling" : ""}
+          </div>
+        )}
+      </td>
+      <td>
         {changed && (
           <button type="button" className="secondary-button" disabled={busy} onClick={save}>
             Save
@@ -227,7 +270,19 @@ function BranchRow({ branch, onSaved }) {
 }
 
 function Dashboard({ data, onReload }) {
-  const load = onReload;
+  // Founder ticks and Stripe status per branch (migration 043).
+  const [stripeByBranch, setStripeByBranch] = useState({});
+  const loadStripe = useCallback(async () => {
+    const { data: rows, error } = await supabase.rpc("admin_branch_billing");
+    if (!error) setStripeByBranch(Object.fromEntries((rows || []).map((r) => [r.branch_key, r])));
+  }, []);
+  useEffect(() => {
+    loadStripe();
+  }, [loadStripe]);
+  const load = useCallback(() => {
+    onReload();
+    loadStripe();
+  }, [onReload, loadStripe]);
   const target = currentTarget(data.targets) || { quarter: "No targets set", ends: new Date().toISOString().slice(0, 10) };
   const months = quarterMonths(target);
   const offersThisQuarter = (data.offers.by_month || [])
@@ -350,12 +405,18 @@ function Dashboard({ data, onReload }) {
                   <th>Last active</th>
                   <th>Plan</th>
                   <th>Fee</th>
+                  <th>Founder / Stripe</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
                 {agents.list.map((branch) => (
-                  <BranchRow key={branch.branch_key} branch={branch} onSaved={load} />
+                  <BranchRow
+                    key={branch.branch_key}
+                    branch={branch}
+                    stripe={stripeByBranch[branch.branch_key]}
+                    onSaved={load}
+                  />
                 ))}
               </tbody>
             </table>

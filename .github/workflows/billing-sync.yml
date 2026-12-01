@@ -1,0 +1,51 @@
+name: Billing Sync
+
+# Reads each branch's subscription from Stripe once a day, so /admin shows
+# renewals, failed payments and cancellations (migration 043,
+# frontend/api/_lib/billing.js). Agents' own pages refresh by themselves; this
+# catches branches nobody has opened.
+#
+# No secret: each call carries a short-lived token GitHub signs for this
+# workflow, checked by the site (frontend/api/_lib/github-oidc.js). Does
+# nothing until STRIPE_SECRET_KEY is set in Vercel.
+
+on:
+  schedule:
+    - cron: "30 6 * * *" # daily, 6:30am UTC
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: billing-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Sync subscriptions from Stripe
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+          github_token() {
+            curl -sS --fail -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+              "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=viewpal-billing-sync" | jq -r '.value'
+          }
+          url="${APP_URL:-https://viewpal.app}"
+          url="${url%/}/api/agent-signup"
+          for attempt in $(seq 1 30); do
+            token=$(github_token)
+            result=$(curl -sS --fail-with-body --max-time 60 -X POST "$url" \
+              -H "Content-Type: application/json" \
+              -H "Authorization: Bearer ${token}" \
+              -d '{"action":"billing_sync_all"}')
+            echo "$result"
+            remaining=$(echo "$result" | jq -r '.remaining // 0')
+            synced=$(echo "$result" | jq -r '.synced // 0')
+            if [ "$remaining" = "0" ] || [ "$synced" = "0" ]; then exit 0; fi
+          done

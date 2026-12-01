@@ -26,9 +26,19 @@
 // The monthly branch report (migration 040) too, in _lib/monthly-report.js:
 // monthly_report_run (GitHub workflow, its signed token), monthly_report_preview
 // and monthly_report_test (admin).
+// Stripe billing per branch (migration 043), in _lib/billing.js:
+// billing_status, billing_checkout, billing_confirm, billing_portal (agents),
+// billing_sync_all (GitHub workflow, its signed token).
 import { requireUser, supabaseAdmin } from "./_lib/household.js";
 import { withCors } from "./_lib/cors.js";
 import { handleMonthlyReportPreview, handleMonthlyReportRun, handleMonthlyReportTest } from "./_lib/monthly-report.js";
+import {
+  handleBillingCheckout,
+  handleBillingConfirm,
+  handleBillingPortal,
+  handleBillingStatus,
+  handleBillingSyncAll,
+} from "./_lib/billing.js";
 import { sendConfirmEmail } from "./_lib/confirm-email.js";
 import {
   CODE_ERROR,
@@ -179,6 +189,11 @@ async function handler(req, res) {
   if (body.action === "monthly_report_run") return handleMonthlyReportRun(req, res, body);
   if (body.action === "monthly_report_preview") return handleMonthlyReportPreview(req, res, body);
   if (body.action === "monthly_report_test") return handleMonthlyReportTest(req, res, body);
+  if (body.action === "billing_status") return handleBillingStatus(req, res);
+  if (body.action === "billing_checkout") return handleBillingCheckout(req, res, body);
+  if (body.action === "billing_confirm") return handleBillingConfirm(req, res, body);
+  if (body.action === "billing_portal") return handleBillingPortal(req, res);
+  if (body.action === "billing_sync_all") return handleBillingSyncAll(req, res);
 
   const code = normaliseCode(body.code);
   const legacyCode = process.env.AGENT_SIGNUP_CODE;

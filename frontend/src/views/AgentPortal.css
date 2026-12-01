@@ -1724,6 +1724,72 @@ button.link-button.agent-sheet-cancel {
   text-decoration: none;
 }
 
+/* "Your plan": Stripe billing per branch (migration 043). */
+.agent-billing h3 {
+  margin: 0 0 8px;
+}
+
+.agent-billing-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.agent-billing-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  cursor: pointer;
+}
+
+.agent-billing-option.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.agent-billing-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.agent-billing-option:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.agent-billing-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.agent-billing-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.agent-billing-option strong {
+  font-size: 18px;
+  color: var(--primary);
+}
+
+.agent-billing .secondary-button {
+  margin-top: 8px;
+}
+
 /* Clipboard blocked: the link, selected, to copy by hand. */
 .agent-copy-box {
   flex: 1 1 100%;
@@ -1815,4 +1881,29 @@ button.link-button.agent-sheet-cancel {
   border-radius: 12px;
   background: var(--surface);
   font-size: 14px;
+}
+
+/* Founder rate offer on "Your plan" (migration 043). */
+.agent-billing-founder {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.agent-billing-founder p {
+  margin: 0 0 8px;
+}
+
+.agent-billing-founder-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.agent-billing-founder .link-button {
+  margin-left: 12px;
 }

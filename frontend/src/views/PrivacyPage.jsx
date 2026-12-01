@@ -166,6 +166,10 @@ function PrivacyPage() {
             Cloudflare Turnstile: checks that booking and sign-up forms on our website are used by a
             person, not a bot (it looks at your browser, not your details)
           </li>
+          <li>
+            Stripe: takes estate agents' subscription payments on its own secure page. Card details
+            go only to Stripe; we keep the branch's billing name, plan and payment status
+          </li>
         </ul>
       </section>
 

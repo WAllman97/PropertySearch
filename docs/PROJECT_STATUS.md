@@ -120,6 +120,34 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 30 Nov: Stripe billing per branch (migration 043, test mode first)
+- **What agents see.** Agent portal → Settings → "Your plan". They choose:
+  - **Quarterly £447** (the main one, preselected)
+  - Monthly £149
+  - Yearly £1,490 (saves £298)
+
+  They pay on Stripe's own page. "Manage billing" opens Stripe's page to change card, see invoices or cancel at the end of the period.
+- **How it works.**
+  - Prices are created in Stripe on first use, and live in `PLANS` in `api/_lib/billing.js`.
+  - One subscription per branch: a sign-up code, or `agent:<id>` for trial agents.
+  - No webhook: the app reads Stripe when the agent comes back from checkout, when they open the portal (at most every 10 minutes), and daily (`billing-sync.yml`, GitHub's signed token, no secret).
+  - The plan follows Stripe: active, trialing or past due counts as paying; ended becomes cancelled. /admin's paying count and revenue use it (£149 a month counted for monthly and quarterly, £124 for yearly).
+  - A trial agent who pays can take bookings again without a branch code.
+  - The iPhone app only shows the plan; subscribing happens on the website, to stay clear of Apple's in-app purchase rules.
+- **Founder rate.**
+  - Tick "founder" on a branch in /admin (the Founder / Stripe column). That branch's "Your plan" then offers 3 months free, then £100 a month until month 12, then £149 a month.
+  - The card is taken upfront. It's once per branch, and the branch can still pick a standard plan instead.
+  - After checkout, the subscription gets a Stripe schedule with exact dates: £100 until month 12, then the normal £149 monthly subscription.
+  - /admin revenue counts £0 during the free months, then £100, then £149.
+  - Month-end start dates move to the month's last day (30 Nov + 3 months = 28 Feb).
+- **VAT is off** until `STRIPE_CHARGE_VAT=true` is set in Vercel. Only switch it on once VIEWPAL LTD is VAT-registered; then 20% is added on top. Billing address and VAT number are always collected.
+- **To switch it on (test mode):**
+  1. Run migration 043.
+  2. Stripe dashboard (test mode) → Developers → API keys → copy the **Secret key** (`sk_test_…`).
+  3. Paste it into Vercel as `STRIPE_SECRET_KEY` (Production), then redeploy.
+  4. Pay with Stripe's test card 4242 4242 4242 4242 (any future date and CVC).
+- **To go live later:** swap in the live secret key (`sk_live_…`). The app makes the live prices itself.
+
 ## Architecture
 
 | Part | Where | Notes |
