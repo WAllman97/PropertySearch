@@ -120,6 +120,31 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 1 Dec: Network health on /admin (migration 044)
+- **North star:** active buyers connected to 2+ estate agencies. A card above "Health" on /admin.
+- **Also shows (last 30 days):**
+  - active buyers connected to an agent
+  - agent branches per buyer
+  - viewings booked via ViewPal
+  - buyer → agent invitations and their conversion
+  - agent → buyer sign-ups
+  - branch retention
+  - admin time saved per active branch
+  - active branches per postcode district
+  - a per-branch table
+- **Definitions** are in the migration's header and the card's footnote:
+  - A connection is a booking, viewing request, offer, buyer→agent invite or agent→buyer sign-up between the household and the branch.
+  - Agencies are counted by name, so two branches of one agency count once.
+- **Trend:** `network_snapshots` saves the figures once a day, whenever /admin is opened, so the line only has points for days it was opened.
+- **Not counted yet:** agent invite links shared outside ViewPal (only the sign-ups they bring).
+- **Setup:** run `044_network_health.sql`.
+
+### 1 Dec: Stripe live test done (test mode)
+- A founder test subscription (Test · Battersea) went through and was cancelled.
+- Stripe's API version `2026-11-18.endive` is pinned in `api/_lib/billing.js`.
+- The founder schedule uses end dates, because the newer API dropped `iterations`.
+- Cancelling from Stripe's billing page releases the schedule, so the code never rebuilds a schedule while a subscription is cancelling.
+
 ### 30 Nov: Stripe billing per branch (migration 043, test mode first)
 - **What agents see.** Agent portal → Settings → "Your plan". They choose:
   - **Quarterly £447** (the main one, preselected)
