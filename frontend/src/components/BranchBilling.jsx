@@ -64,17 +64,22 @@ export default function BranchBilling() {
   useEffect(() => {
     const back = returnFromStripe();
     (async () => {
-      try {
-        if (back?.billing === "done" && back.sessionId) {
+      // A failed check still shows the plan below it, not just the error.
+      if (back?.billing === "done" && back.sessionId) {
+        try {
           const confirmed = await api({ action: "billing_confirm", sessionId: back.sessionId });
           setMessage(
             confirmed.complete
               ? "You're subscribed. Thank you! A receipt is on its way from Stripe."
               : "Your payment is still going through. This page will show it once Stripe confirms."
           );
-        } else if (back?.billing === "cancelled") {
-          setMessage("No payment was taken. You can subscribe whenever you're ready.");
+        } catch (err) {
+          setError(friendlyError(err));
         }
+      } else if (back?.billing === "cancelled") {
+        setMessage("No payment was taken. You can subscribe whenever you're ready.");
+      }
+      try {
         setState(await api({ action: "billing_status" }));
       } catch (err) {
         setError(friendlyError(err));
