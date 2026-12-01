@@ -189,7 +189,7 @@ async function handler(req, res) {
   if (body.action === "monthly_report_run") return handleMonthlyReportRun(req, res, body);
   if (body.action === "monthly_report_preview") return handleMonthlyReportPreview(req, res, body);
   if (body.action === "monthly_report_test") return handleMonthlyReportTest(req, res, body);
-  if (body.action === "billing_status") return handleBillingStatus(req, res);
+  if (body.action === "billing_status") return handleBillingStatus(req, res, body);
   if (body.action === "billing_checkout") return handleBillingCheckout(req, res, body);
   if (body.action === "billing_confirm") return handleBillingConfirm(req, res, body);
   if (body.action === "billing_portal") return handleBillingPortal(req, res);

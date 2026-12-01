@@ -381,9 +381,9 @@ function Dashboard({ data, onReload }) {
           <div>
             <h2>Agent branches</h2>
             <p>
-              One row per branch, however many people it has. Billing is set by hand until
-              payments are built: mark a branch paying with its monthly fee to count it in
-              revenue. {agents.people ?? 0} agent{agents.people === 1 ? "" : "s"} across{" "}
+              One row per branch, however many people it has. Branches that subscribe on Stripe
+              update their plan and fee themselves; set them by hand only for branches paying
+              another way. Tick founder to offer a branch the founder rate.{agents.people ?? 0} agent{agents.people === 1 ? "" : "s"} across{" "}
               {agents.total} branch{agents.total === 1 ? "" : "es"}.
             </p>
           </div>

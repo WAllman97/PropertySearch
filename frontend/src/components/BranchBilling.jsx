@@ -80,7 +80,9 @@ export default function BranchBilling() {
         setMessage("No payment was taken. You can subscribe whenever you're ready.");
       }
       try {
-        setState(await api({ action: "billing_status" }));
+        // Back from Stripe's billing page: read Stripe again now, so a
+        // cancellation or new card shows straight away.
+        setState(await api({ action: "billing_status", fresh: back?.billing === "back" }));
       } catch (err) {
         setError(friendlyError(err));
         setState((current) => current || { enabled: false, failed: true });
@@ -125,6 +127,13 @@ export default function BranchBilling() {
         billing so viewings keep running.
       </p>
     );
+  } else if (onFounderRate && billing.cancelling) {
+    summary = (
+      <p>
+        <strong>Founder rate, cancelled</strong>: ends on {dateText(billing.renewsOn)}
+        {billing.freeUntil ? " with nothing charged" : ""}. Changed your mind? Restart it in Manage billing.
+      </p>
+    );
   } else if (onFounderRate) {
     summary = (
       <p>
@@ -133,8 +142,7 @@ export default function BranchBilling() {
           ? `: free until ${dateText(billing.freeUntil)}, then ${pounds(founder.pounds)}${vatText} a month`
           : `: ${pounds(founder.pounds)}${vatText} a month`}{" "}
         until {dateText(billing.founderUntil)}, then {pounds(founder.thenPounds)}
-        {vatText} a month.{" "}
-        {billing.cancelling ? `Ends on ${dateText(billing.renewsOn)}; you can restart it in Manage billing.` : ""}
+        {vatText} a month.
       </p>
     );
   } else if (paying) {

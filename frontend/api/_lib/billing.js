@@ -366,14 +366,17 @@ const prices = () => ({
 
 // --- Actions -----------------------------------------------------------------------------
 
-export async function handleBillingStatus(req, res) {
+export async function handleBillingStatus(req, res, body = {}) {
   const who = await requireAgent(req, res);
   if (!who) return;
   if (!billingEnabled()) return res.status(200).json({ enabled: false });
   try {
     let row = await billingRow(who.branchKey);
-    // Fresh from Stripe at most every 10 minutes when the portal opens.
-    const stale = !row?.billing_synced_at || Date.now() - new Date(row.billing_synced_at).getTime() > 10 * 60000;
+    // Fresh from Stripe at most every 10 minutes when the portal opens, or
+    // straight after coming back from Stripe's billing page (body.fresh: at
+    // most every 15 seconds, so it can't be used to hammer Stripe).
+    const age = row?.billing_synced_at ? Date.now() - new Date(row.billing_synced_at).getTime() : Infinity;
+    const stale = age > (body.fresh ? 15000 : 10 * 60000);
     if (row?.stripe_customer_id && stale) row = await syncBranch(who.branchKey);
     return res.status(200).json({ enabled: true, vat: chargeVat(), prices: prices(), billing: publicPlan(row, who.agent) });
   } catch (error) {
