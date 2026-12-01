@@ -17,6 +17,7 @@ import AgentInviteSignup, { inviteFromLink } from "../components/AgentInviteSign
 import "./AgentPortal.css";
 import MoneyInput from "../components/MoneyInput";
 import BranchBilling, { cameBackFromStripe } from "../components/BranchBilling";
+import BuyerDemand from "../components/BuyerDemand";
 
 // Estate agent area at /agent: sign up or log in, add listings, publish
 // viewing times, and see who has booked. Agents are separate accounts from
@@ -3338,6 +3339,8 @@ function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgen
           <ValueReport agent={agent} refreshKey={listings.length + bookedCount + offers.length} />
 
           <InviteBuyers agent={agent} />
+
+          <BuyerDemand refreshKey={listings.length} />
 
           <AgentGettingStarted
             agentId={agent.user_id}

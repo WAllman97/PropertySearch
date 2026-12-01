@@ -110,6 +110,13 @@ function PrivacyPage() {
             how many buyers a listing matches, never who.
           </li>
           <li>
+            To show agents anonymous totals of buyer demand in an area: how many active buyers are
+            looking there, the spread of their budgets and bedrooms, and (counting only buyers who
+            share their buying position) how many are ready to proceed, plus how viewings there went.
+            Agents never see who these buyers are, and finer figures only appear once at least five
+            buyers or answers are behind them.
+          </li>
+          <li>
             To show your buying position to agents whose homes you book a viewing for or report
             an accepted offer on, if you leave sharing switched on. It's marked as your own
             declaration, and those agents can open any proof document you've uploaded. You can
