@@ -126,11 +126,15 @@ def run_viewing_reminders():
     return failed
 
 
-RUNSHEET_FROM_HOUR = 7  # London time
-RUNSHEET_UNTIL_HOUR = 12
-# The evening run-sheet for tomorrow goes on the first run in this window.
-EVENING_FROM_HOUR = 18
-EVENING_UNTIL_HOUR = 21
+# GitHub's "hourly" schedule really runs every 7-12 hours (Nov 2026: 61 runs
+# in 19 days), so a few-hour window is often missed outright and the email
+# never goes. The windows below are wide enough that every day in that
+# history had a run inside them; the claim columns stop a second copy.
+#
+# Today's run-sheet: the first run of the London day, as long as the agent
+# still has a viewing to come (one sent after the last viewing is no use).
+# The evening sheet for tomorrow: the first run from 2pm London to midnight.
+EVENING_FROM_HOUR = 14
 # "How was it?" goes this long after the viewing ends; older ones are left
 # alone, so a job that was down for a day doesn't ask about last week.
 FEEDBACK_AFTER_HOURS = 2
@@ -250,18 +254,16 @@ def _plural(n, word):
 
 
 def send_agent_runsheets():
-    """Each morning, email every agent the day's booked viewings in one list.
+    """Each day, email every agent the day's booked viewings in one list.
 
-    Runs hourly with the reminders; sends once per agent per day (agents.
-    runsheet_sent_on, migration 027) on the first run after 7am London.
-    runsheet_sent_at (035) records when the bookings were read. Bookings made
+    Sends once per agent per day (agents.runsheet_sent_on, migration 027) on
+    the first run of the London day, while at least one of their viewings is
+    still to come. runsheet_sent_at (035) records when the bookings were read. Bookings made
     after that aren't pushed again here: the booking itself already sends the
     agent a "New viewing booked" push. viewing_bookings.agent_notified_late_at
     (035) is unused, kept reserved in case a late summary comes back.
     """
     london_now = datetime.now(LONDON)
-    if not (RUNSHEET_FROM_HOUR <= london_now.hour < RUNSHEET_UNTIL_HOUR):
-        return 0
     today = london_now.date()
     read_at = datetime.now(timezone.utc)
     by_agent = _booked_by_agent(today)
@@ -274,11 +276,15 @@ def send_agent_runsheets():
     for agent in agents:
         if agent.get("runsheet_sent_on") == today.isoformat() or not agent.get("email"):
             continue
-        rows, count = _runsheet_rows(by_agent[agent["user_id"]])
+        items = by_agent[agent["user_id"]]
+        # The run that finally comes along may be after the day's viewings.
+        if all(_parse(slot["starts_at"]) <= read_at for slot, _ in items):
+            continue
+        rows, count = _runsheet_rows(items)
         first = (agent.get("name") or "").split(" ")[0]
         body = _email_page(
             "Today's viewings",
-            f"""<p style="margin:0 0 12px;">Morning{(' ' + _esc(first)) if first else ''}. You have {_plural(count, 'viewing')} today:</p>
+            f"""<p style="margin:0 0 12px;">Hi{(' ' + _esc(first)) if first else ''}. You have {_plural(count, 'viewing')} today:</p>
 <table style="border-collapse:collapse;font-size:14px;margin-bottom:16px;">{''.join(rows)}</table>
 <p style="margin:0;color:#6b7280;font-size:13px;">Buyers can cancel up to the last minute; you'll get an email and a notification if they do.</p>""",
         )
@@ -308,7 +314,7 @@ def send_agent_runsheets():
         except Exception as error:
             print(f"Run-sheet failed for agent {agent['user_id'][:8]}: {error}")
             failed += 1
-            # Release the claim so the next run (before noon) retries.
+            # Release the claim so the next run today retries.
             try:
                 supabase.table("agents").update(previous).eq("user_id", agent["user_id"]).execute()
             except Exception as release_error:
@@ -317,13 +323,13 @@ def send_agent_runsheets():
 
 
 def send_agent_evening_sheets():
-    """Between 6pm and 9pm London, tell each agent tomorrow's viewings.
+    """From 2pm London, tell each agent tomorrow's viewings.
 
-    One push and one email per agent per evening (agents.evening_sheet_sent_on
+    One push and one email per agent per day (agents.evening_sheet_sent_on
     = today's date, migration 035), only when they have bookings tomorrow.
     """
     london_now = datetime.now(LONDON)
-    if not (EVENING_FROM_HOUR <= london_now.hour < EVENING_UNTIL_HOUR):
+    if london_now.hour < EVENING_FROM_HOUR:
         return 0
     today = london_now.date()
     by_agent = _booked_by_agent(today + timedelta(days=1))
@@ -362,7 +368,7 @@ def send_agent_evening_sheets():
                 "Tomorrow's viewings",
                 f"""<p style="margin:0 0 12px;">You have {_plural(count, 'viewing')} tomorrow, the first at {first_slot:%H:%M}:</p>
 <table style="border-collapse:collapse;font-size:14px;margin-bottom:16px;">{''.join(rows)}</table>
-<p style="margin:0;color:#6b7280;font-size:13px;">The final list comes in the morning, with anything booked overnight.</p>""",
+<p style="margin:0;color:#6b7280;font-size:13px;">The final list comes tomorrow, with anything booked after this.</p>""",
             )
             try:
                 send_resend_email(title, body, [agent["email"]])
@@ -381,7 +387,7 @@ def send_agent_evening_sheets():
         if emailed or pushed:
             print(f"Evening sheet sent to agent {agent['user_id'][:8]} ({count} viewing(s)).")
         elif email_failed:
-            # Nothing reached them: release so the next run (before 9pm) retries.
+            # Nothing reached them: release so the next run (before midnight) retries.
             failed += 1
             try:
                 supabase.table("agents").update({"evening_sheet_sent_on": previous}).eq(
@@ -545,11 +551,17 @@ def roll_weekly_hours_forward():
     supabase.rpc("sync_all_pattern_slots").execute()
 
 
-# Setup calls with ViewPal (migration 038): a reminder to the agent a few
-# hours before. The job runs hourly and GitHub can start it late, so the
-# window is 3 hours; reminder_sent_at (claimed before sending, given back
-# if the send fails) stops a second copy.
-CALL_REMINDER_HOURS = 3
+# Setup calls with ViewPal (migration 038): a reminder to the agent before
+# the call. GitHub starts this "hourly" job only every 7-12 hours, so the
+# window is 14 hours (a 3-hour one missed most calls); reminder_sent_at
+# (claimed before sending, given back if the send fails) stops a second copy.
+CALL_REMINDER_HOURS = 14
+
+
+def _day_word(when_utc, now_utc):
+    """"today" or "tomorrow" for a time up to CALL_REMINDER_HOURS ahead, in London."""
+    days = (when_utc.astimezone(LONDON).date() - now_utc.astimezone(LONDON).date()).days
+    return "tomorrow" if days == 1 else "today"
 
 
 def send_setup_call_reminders():
@@ -592,7 +604,9 @@ def send_setup_call_reminders():
         )
         if not claimed:
             continue
-        when = _parse(call["starts_at"]).astimezone(LONDON).strftime("%H:%M")
+        starts = _parse(call["starts_at"])
+        when = starts.astimezone(LONDON).strftime("%H:%M")
+        day = _day_word(starts, now)
         if call.get("kind") == "video" and meet_url:
             how = f'Join on Google Meet: <a href="{_esc(meet_url)}" style="color:#223a33;">{_esc(meet_url)}</a>'
             push_how = "The Meet link is in your email."
@@ -603,12 +617,12 @@ def send_setup_call_reminders():
         first = (agent.get("name") or "").split(" ")[0]
         manage = f"{APP_URL.rstrip('/')}/agent?call=1"
         inner = f"""<p style="font-size:15px;line-height:1.5;margin:0 0 12px;">{('Hi ' + _esc(first) + ',') if first else 'Hello,'}</p>
-<p style="font-size:15px;line-height:1.5;margin:0 0 12px;">Just a reminder: your ViewPal setup call is <strong>today at {when}</strong>. {how}</p>
+<p style="font-size:15px;line-height:1.5;margin:0 0 12px;">Just a reminder: your ViewPal setup call is <strong>{day} at {when}</strong>. {how}</p>
 <p style="font-size:15px;line-height:1.5;margin:0 0 12px;">Can't make it? <a href="{_esc(manage)}" style="color:#223a33;">Move or cancel it here</a>.</p>"""
         try:
             send_resend_email(
-                f"Reminder: your ViewPal setup call at {when}",
-                _email_page("Your setup call is today", inner),
+                f"Reminder: your ViewPal setup call {day} at {when}",
+                _email_page(f"Your setup call is {day}", inner),
                 [agent["email"]],
                 reply_to="hello@viewpal.app",
             )
@@ -620,7 +634,7 @@ def send_setup_call_reminders():
         # Best effort, after the email has gone: a push failure mustn't
         # release the claim, or the email would be sent again next hour.
         try:
-            _agent_push(call["agent_id"], f"Setup call at {when}", push_how, "/agent?call=1")
+            _agent_push(call["agent_id"], f"Setup call {day} at {when}", push_how, "/agent?call=1")
         except Exception as error:
             print(f"Setup call push {call['id']} failed (email sent): {error}")
     print(f"Setup call reminders: {len(calls) - failures} sent, {failures} failed.")
