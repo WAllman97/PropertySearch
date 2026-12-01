@@ -249,7 +249,8 @@ async function scheduleFounder(sub) {
         start_date: first?.start_date || start,
         end_date: founderEnds,
         items: [{ price: prices.founder, quantity: 1 }],
-        ...(sub.trial_end ? { trial_end: sub.trial_end } : {}),
+        // Only a trial still to come (a restarted subscription may be past it).
+        ...(sub.trial_end && sub.trial_end * 1000 > Date.now() ? { trial_end: sub.trial_end } : {}),
         proration_behavior: "none",
       },
       {
@@ -290,8 +291,17 @@ export async function syncBranch(branchKey) {
     const isFounder = sub.metadata?.founder === "1";
     // A founder subscription still on the £100 price gets its £100-then-£149
     // timetable (or has a half-made one finished). Once released onto £149
-    // the price no longer matches, so it's never scheduled again.
-    if (isFounder && item?.price?.unit_amount === FOUNDER.amount && ["trialing", "active"].includes(sub.status)) {
+    // the price no longer matches, so it's never scheduled again. Never while
+    // it's set to cancel: cancelling on Stripe's billing page releases the
+    // timetable, and making a new one would undo the cancellation. (If they
+    // then restart it, the next sync gives it the timetable back.)
+    const cancelling = Boolean(sub.cancel_at || sub.cancel_at_period_end);
+    if (
+      isFounder &&
+      !cancelling &&
+      item?.price?.unit_amount === FOUNDER.amount &&
+      ["trialing", "active"].includes(sub.status)
+    ) {
       sub.schedule = await scheduleFounder(sub);
     }
     if (isFounder && !row.founder_started_at) {
@@ -301,8 +311,14 @@ export async function syncBranch(branchKey) {
       stripe_subscription_id: sub.id,
       stripe_status: sub.status,
       billing_interval: interval,
-      current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
-      cancel_at_period_end: Boolean(sub.cancel_at_period_end),
+      // When it's cancelling, the day it ends (newer Stripe versions set
+      // cancel_at rather than cancel_at_period_end).
+      current_period_end: sub.cancel_at
+        ? new Date(sub.cancel_at * 1000).toISOString()
+        : periodEnd
+          ? new Date(periodEnd * 1000).toISOString()
+          : null,
+      cancel_at_period_end: cancelling,
     });
     if (PAYING.includes(sub.status)) {
       // For /admin's revenue: nothing during free months, then what they pay
