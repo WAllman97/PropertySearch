@@ -16,6 +16,7 @@ import { AgentTrialBanner } from "../components/AgentTrial";
 import AgentInviteSignup, { inviteFromLink } from "../components/AgentInviteSignup";
 import "./AgentPortal.css";
 import MoneyInput from "../components/MoneyInput";
+import BranchBilling, { cameBackFromStripe } from "../components/BranchBilling";
 
 // Estate agent area at /agent: sign up or log in, add listings, publish
 // viewing times, and see who has booked. Agents are separate accounts from
@@ -3117,6 +3118,11 @@ async function allRows(makeQuery, page = 1000) {
 }
 
 function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgentChanged }) {
+  // Back from Stripe's payment page: show Settings, where "Your plan" records it.
+  useEffect(() => {
+    if (cameBackFromStripe()) setView("settings");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [listings, setListings] = useState([]);
   const [slots, setSlots] = useState([]);
   const [bookings, setBookings] = useState([]);
@@ -3451,6 +3457,7 @@ function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgen
         <div className="agent-dashboard">
           {heading("Settings")}
           <AgentTrialBanner agent={agent} onChanged={onAgentChanged} />
+          <BranchBilling />
           <AgentSettings agent={agent} email={email} hoursCard={hoursCard} isBuyer={isBuyer} onLogOut={onLogOut} />
         </div>
       )}

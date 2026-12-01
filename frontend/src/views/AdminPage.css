@@ -404,3 +404,16 @@
   border-radius: 12px;
   background: #f8f6f2;
 }
+
+/* Founder rate tick per branch (migration 043). */
+.admin-founder {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.admin-founder input {
+  width: auto;
+}
