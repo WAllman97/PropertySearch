@@ -284,6 +284,8 @@ function HistoryView({ focusPropertyId, onFocused, onOpenSettings }) {
   const { items: mustHaves } = useMustHaves();
   // Each home's must-have ticks, for the tiles.
   const [checklists, setChecklists] = useState({});
+  // The agent's answers per home (AgentQuestions, migration 052), for Compare.
+  const [agentAnswers, setAgentAnswers] = useState({});
   // Live accepted offers by property id (withdrawn ones are hidden).
   const [offers, setOffers] = useState({});
   const position = useBuyerPosition();
@@ -354,9 +356,14 @@ function HistoryView({ focusPropertyId, onFocused, onOpenSettings }) {
       .neq("status", "withdrawn");
     setOffers(Object.fromEntries((offerRows || []).map((o) => [o.property_id, o])));
 
-    // checklist arrives with migration 031; before that, no ticks to show.
-    const { data: noteRows } = await supabase.from("property_notes").select("property_id, checklist");
+    // checklist arrives with migration 031 and agent_answers with 052; before
+    // those, no ticks or answers to show.
+    let { data: noteRows, error: notesError } = await supabase
+      .from("property_notes")
+      .select("property_id, checklist, agent_answers");
+    if (notesError) ({ data: noteRows } = await supabase.from("property_notes").select("property_id, checklist"));
     setChecklists(Object.fromEntries((noteRows || []).map((n) => [n.property_id, n.checklist])));
+    setAgentAnswers(Object.fromEntries((noteRows || []).map((n) => [n.property_id, n.agent_answers])));
 
     if (error) {
       console.error("Error loading watchlist:", error);
@@ -1027,6 +1034,7 @@ function HistoryView({ focusPropertyId, onFocused, onOpenSettings }) {
           homes={pickedHomes}
           mustHaves={mustHaves}
           checklists={checklists}
+          agentAnswers={agentAnswers}
           offers={offers}
           position={position}
           onBack={() => setComparing(false)}

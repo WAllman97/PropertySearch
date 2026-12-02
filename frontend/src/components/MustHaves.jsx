@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import AgentQuestions from "./AgentQuestions";
 
 // The household's must-haves (dealbreaker list), set once in Settings, and
 // each home's ticks against it, made while viewing (migration 031). Ticks are
@@ -16,6 +17,23 @@ const SUGGESTIONS = [
   "Separate kitchen and living space",
   "No major work needed",
   "Good phone signal",
+];
+
+// More ideas, from the house viewing checklist (/house-viewing-checklist):
+// things you can check on the spot at a viewing. Shown behind "More".
+const MORE_SUGGESTIONS = [
+  "Full fibre broadband",
+  "South or west-facing garden",
+  "No signs of damp",
+  "Boiler under 10 years old",
+  "Good water pressure",
+  "Double glazing",
+  "Room for a double bed in bedroom 2",
+  "Space for bikes or a buggy",
+  "Space for a washing machine and dryer",
+  "No busy road or train noise",
+  "Bath as well as a shower",
+  "Lift (if it's a flat)",
 ];
 
 const MISSING = "Must-haves aren't switched on yet (database migration 031).";
@@ -82,6 +100,7 @@ export function MustHaveSettings() {
   const [label, setLabel] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [showMore, setShowMore] = useState(false);
 
   async function add(text) {
     const clean = text.trim();
@@ -115,7 +134,9 @@ export function MustHaveSettings() {
   if (!items) return <p className="muted">Loading...</p>;
   if (error) return <p className="muted">{error}</p>;
 
-  const unused = SUGGESTIONS.filter((s) => !items.some((item) => item.label.toLowerCase() === s.toLowerCase()));
+  const isUnused = (s) => !items.some((item) => item.label.toLowerCase() === s.toLowerCase());
+  const unused = SUGGESTIONS.filter(isUnused);
+  const moreUnused = MORE_SUGGESTIONS.filter(isUnused);
 
   return (
     <div className="must-have-settings">
@@ -157,14 +178,19 @@ export function MustHaveSettings() {
         </button>
       </form>
 
-      {unused.length > 0 && (
+      {(unused.length > 0 || moreUnused.length > 0) && (
         <div className="must-have-suggestions">
           <span className="muted small">Quick add:</span>
-          {unused.map((s) => (
+          {[...unused, ...(showMore ? moreUnused : [])].map((s) => (
             <button key={s} type="button" className="chip-button" onClick={() => add(s)} disabled={saving}>
               + {s}
             </button>
           ))}
+          {!showMore && moreUnused.length > 0 && (
+            <button type="button" className="link-button" onClick={() => setShowMore(true)} aria-expanded={false}>
+              More suggestions
+            </button>
+          )}
         </div>
       )}
 
@@ -358,6 +384,8 @@ export function ViewingChecklist({ propertyId, onOpenSettings, withNotes = true 
         )}
         {status && <span className="muted small">{status}</span>}
       </div>
+
+      <AgentQuestions key={propertyId} propertyId={propertyId} />
     </div>
   );
 }
