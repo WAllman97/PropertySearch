@@ -1,7 +1,7 @@
 // /cost-of-buying-calculator: the page arrives with a worked example already
 // filled in (see calculatorView.js). This recalculates as the inputs change.
 import { costOfBuying } from "../utils/homeCosts.js";
-import { DEFAULTS, describe, formatOutputs } from "./calculatorView.js";
+import { DEFAULTS, describe, formatOutputs, withCommas } from "./calculatorView.js";
 
 const form = document.getElementById("calc");
 
@@ -42,6 +42,37 @@ function update() {
   const flag = document.getElementById("flag");
   flag.textContent = words.flag;
   flag.hidden = !words.flag;
+}
+
+// Money boxes: add commas as you type ("450000" -> "450,000"), keeping the
+// cursor after the same digit. Shorthand like "450k" is left alone while
+// typing and turned into "450,000" when you leave the box.
+const moneyInputs = [...form.querySelectorAll(".money input")];
+
+function addCommas(input) {
+  const value = input.value;
+  if (!/^[\d,]*$/.test(value)) return;
+  const digits = value.replace(/,/g, "").replace(/^0+(?=\d)/, "");
+  const formatted = digits ? withCommas(Number(digits)) : "";
+  if (formatted === value) return;
+  // Digits before the cursor, so it lands in the same place afterwards.
+  const caret = input.selectionStart ?? value.length;
+  const digitsBefore = value.slice(0, caret).replace(/,/g, "").length;
+  input.value = formatted;
+  let pos = 0;
+  for (let seen = 0; pos < formatted.length && seen < digitsBefore; pos++) {
+    if (formatted[pos] !== ",") seen++;
+  }
+  if (document.activeElement === input) input.setSelectionRange(pos, pos);
+}
+
+for (const input of moneyInputs) {
+  input.addEventListener("input", () => addCommas(input));
+  input.addEventListener("blur", () => {
+    if (!input.value.trim()) return;
+    const n = amount(input.name, null);
+    if (n != null) input.value = withCommas(n);
+  });
 }
 
 form.addEventListener("input", update);

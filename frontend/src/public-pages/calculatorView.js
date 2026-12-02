@@ -33,6 +33,9 @@ export const OUTPUT_KEYS = [
   "monthly",
 ];
 
+// 450000 -> "450,000", for the money input boxes.
+export const withCommas = (n) => Math.round(n).toLocaleString("en-GB");
+
 const percent = (rate) => `${+(rate * 100).toFixed(2)}%`;
 
 // The words around the numbers: a one-line summary, the note under stamp
@@ -124,7 +127,10 @@ export function renderCalculatorPage(html) {
     "out:price": pounds(DEFAULTS.price),
   };
   for (const [key, value] of Object.entries(outputs)) tokens[`out:${key}`] = value;
-  for (const [key, value] of Object.entries(inputs)) tokens[`in:${key}`] = String(value);
+  // Money boxes start with commas ("450,000"); rate and term are plain.
+  for (const [key, value] of Object.entries(inputs)) {
+    tokens[`in:${key}`] = key === "rate" || key === "term" ? String(value) : withCommas(value);
+  }
 
   const filled = html.replace(/\{\{([A-Za-z0-9_:]+)\}\}/g, (match, key) => {
     // {{gbp:450000}} and {{sd:450000[:ftb|:additional]}} for the worked examples.
