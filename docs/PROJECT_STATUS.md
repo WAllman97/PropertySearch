@@ -120,11 +120,11 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
-### 2 Dec: Agent meeting features, switched off (migration 048)
+### 2 Dec: Agent meeting features (migration 048), switched on for everyone
 - Valuation leads and vendor feedback extras are built for the 4 Dec meeting.
   See docs/AGENT_VALUE_FEATURES.md.
-- Both are off for everyone except admins, until switched on in /admin →
-  Features being tried out.
+- Both were switched on for every buyer and agent on 2 Dec in /admin →
+  Features being tried out ("Switch off" there hides them again for everyone but admins).
 - **Setup:** run `048_agent_meeting_features.sql`. Before it's run, the app
   behaves exactly as before.
 
