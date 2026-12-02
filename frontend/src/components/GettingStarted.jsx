@@ -70,6 +70,31 @@ const WELCOME = [
   },
 ];
 
+// "Fiona at Foxtons" for a household an agent brought (migration 046).
+function agentLabel(invitedBy) {
+  if (!invitedBy?.first_name && !invitedBy?.agency) return null;
+  return [invitedBy.first_name, invitedBy.agency].filter(Boolean).join(" at ");
+}
+
+// The welcome cards, with a personal first one when an agent brought them.
+function welcomeCards(invitedBy) {
+  const who = agentLabel(invitedBy);
+  if (!who) return WELCOME;
+  // "Fiona's", or "their" when we only have the agency.
+  const theirs = invitedBy.first_name ? `${invitedBy.first_name}'s` : "their";
+  const personal =
+    invitedBy.source === "booking"
+      ? {
+          title: `${who} uses ViewPal`,
+          text: `Set up your search and ${theirs} new listings that fit come straight to you, along with other agents'. Book your next viewing online, at a time that suits you.`,
+        }
+      : {
+          title: `${who} invited you`,
+          text: `ViewPal is free for buyers. Set up your search and ${theirs} new listings that fit come straight to you, along with other agents'. Book viewings online, without a phone call.`,
+        };
+  return [personal, ...WELCOME];
+}
+
 const hiddenKey = (householdId) => `gettingStartedHidden:${householdId}`;
 const welcomeKey = (userId) => `welcomeSeen:${userId}`;
 
@@ -118,18 +143,18 @@ async function loadProgress() {
   };
 }
 
-function WelcomeTour({ onFinish, onSkip }) {
+function WelcomeTour({ cards, onFinish, onSkip }) {
   const [index, setIndex] = useState(0);
-  const card = WELCOME[index];
-  const last = index === WELCOME.length - 1;
+  const card = cards[index];
+  const last = index === cards.length - 1;
   return (
     <div className="modal-backdrop">
       <div className="modal-card welcome-tour" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
         <p className="welcome-kicker">Welcome to ViewPal</p>
         <h2 id="welcome-title">{card.title}</h2>
         <p className="welcome-text">{card.text}</p>
-        <div className="welcome-dots" aria-label={`Step ${index + 1} of ${WELCOME.length}`}>
-          {WELCOME.map((c, i) => (
+        <div className="welcome-dots" aria-label={`Step ${index + 1} of ${cards.length}`}>
+          {cards.map((c, i) => (
             <span key={c.title} className={i === index ? "on" : ""} />
           ))}
         </div>
@@ -228,7 +253,16 @@ function GettingStarted({ refreshKey, onAddHome }) {
     if (openSearch && !progress.done.search) setPanel("search");
   }
 
-  const tour = welcome && <WelcomeTour onFinish={() => finishWelcome(true)} onSkip={() => finishWelcome(false)} />;
+  const invitedBy = progress.household.invited_by;
+  const tour = welcome && (
+    <WelcomeTour cards={welcomeCards(invitedBy)} onFinish={() => finishWelcome(true)} onSkip={() => finishWelcome(false)} />
+  );
+  const who = agentLabel(invitedBy);
+  // The search step names the agent who brought them.
+  const stepText = (step) =>
+    step.id === "search" && who
+      ? `Postcodes, a distance from somewhere, or an area you draw. New listings from ${who} and other agents that fit are sent straight to you.`
+      : step.text;
   const openStep = panel && STEPS.find((s) => s.id === panel);
   const setupPanel = openStep && (
     <SetupPanel step={openStep} progress={progress} onClose={closePanel} onHouseholdChange={() => setReload((n) => n + 1)} />
@@ -286,7 +320,7 @@ function GettingStarted({ refreshKey, onAddHome }) {
                     {step.title}
                     {done && <span className="visually-hidden"> (done)</span>}
                   </strong>
-                  {!done && <p>{step.text}</p>}
+                  {!done && <p>{stepText(step)}</p>}
                 </div>
                 {!done && (
                   <button
