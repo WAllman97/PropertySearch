@@ -256,23 +256,105 @@ h3 {
 
 /* ---- Checklist --------------------------------------------------------- */
 
+/* Section links: one row you can swipe, stuck to the top while you scroll,
+   with how many checks are ticked (filled in by checklist.js). */
+.toc-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 14px -16px 0;
+  padding: 8px 16px 10px;
+  background: rgba(248, 246, 242, 0.96);
+  border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.progress[hidden] {
+  display: none;
+}
+
+.progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+  border-radius: inherit;
+  transition: width 0.2s ease;
+}
+
 .toc {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   padding: 0;
-  margin: 14px 0 4px;
+  margin: 0;
   list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.toc::-webkit-scrollbar {
+  display: none;
+}
+
+.toc li {
+  flex: none;
 }
 
 .toc a {
   display: inline-block;
-  padding: 6px 12px;
+  padding: 7px 12px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border);
   text-decoration: none;
   font-size: 14px;
+  white-space: nowrap;
+}
+
+.toc a[aria-current="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* Jumping to a section shouldn't hide its heading under the sticky bar. */
+.checklist-body > section {
+  scroll-margin-top: 104px;
+}
+
+.card h2 .count {
+  float: right;
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.9;
+}
+
+.card h2 .count.done {
+  color: var(--primary);
 }
 
 .checks {
@@ -319,6 +401,97 @@ h3 {
 .checks input:checked + span strong {
   text-decoration: line-through;
   text-decoration-color: var(--accent);
+}
+
+.checks input:checked + span {
+  opacity: 0.6;
+}
+
+/* ---- Phones ------------------------------------------------------------ */
+
+@media (max-width: 600px) {
+  body {
+    font-size: 16px;
+  }
+
+  .guide {
+    padding-top: 8px;
+  }
+
+  .eyebrow {
+    margin-top: 10px;
+  }
+
+  h1 {
+    font-size: 30px;
+    margin-bottom: 10px;
+  }
+
+  .lede {
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  .guide > .muted {
+    font-size: 15px;
+    margin: 0 0 12px;
+  }
+
+  .actions .button {
+    flex: 1;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+
+  /* Cards wider on a phone: more room for the words. */
+  .card {
+    margin: 12px -6px;
+    padding: 18px 14px 10px;
+    border-radius: var(--radius-md);
+  }
+
+  .card h2 {
+    font-size: 21px;
+  }
+
+  .section-intro {
+    font-size: 15px;
+  }
+
+  .checks li {
+    padding: 12px 0;
+  }
+
+  .checks label {
+    gap: 12px;
+  }
+
+  .checks input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+  }
+
+  .checks strong {
+    font-size: 16.5px;
+    line-height: 1.35;
+  }
+
+  .checks .why {
+    font-size: 15px;
+    line-height: 1.45;
+    margin-top: 2px;
+  }
+
+  .cta {
+    margin: 20px -6px;
+    padding: 20px 16px;
+  }
+
+  .cta .button {
+    width: 100%;
+  }
 }
 
 .section-intro {
@@ -572,6 +745,8 @@ dl.costs dd {
   }
 
   .no-print,
+  .toc-bar,
+  .card h2 .count,
   .guide-top,
   .guide-foot,
   .cta,

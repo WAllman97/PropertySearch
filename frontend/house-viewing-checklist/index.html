@@ -59,26 +59,32 @@
         whether the home is worth a second look.
       </p>
       <p class="muted no-print">
-        Tick items off as you go (your ticks stay on this device), or print it and take it with you. Take a
-        second person if you can: one talks to the agent while the other looks.
+        Tick items off as you go (they're saved on this device) or print it. Take someone with you if you can:
+        one talks to the agent while the other looks.
       </p>
       <div class="actions no-print">
         <button type="button" class="button" id="print-checklist">Print / save as PDF</button>
         <button type="button" class="button secondary" id="clear-checklist">Clear ticks</button>
       </div>
 
-      <ul class="toc no-print" aria-label="Sections">
-        <li><a href="#before">Before you go</a></li>
-        <li><a href="#outside">Outside and street</a></li>
-        <li><a href="#structure">Damp and roof</a></li>
-        <li><a href="#heating">Windows and heating</a></li>
-        <li><a href="#electrics">Electrics and water</a></li>
-        <li><a href="#light">Light and noise</a></li>
-        <li><a href="#signal">Signal and broadband</a></li>
-        <li><a href="#storage">Storage</a></li>
-        <li><a href="#questions">Questions for the agent</a></li>
-        <li><a href="#after">After the viewing</a></li>
-      </ul>
+      <nav class="toc-bar no-print" aria-label="Checklist sections">
+        <p class="progress" id="progress" hidden>
+          <span id="progress-text">0 of 0 ticked</span>
+          <span class="progress-track" aria-hidden="true"><span class="progress-fill" id="progress-fill"></span></span>
+        </p>
+        <ul class="toc">
+          <li><a href="#before">Before you go</a></li>
+          <li><a href="#outside">Outside and street</a></li>
+          <li><a href="#structure">Damp and roof</a></li>
+          <li><a href="#heating">Windows and heating</a></li>
+          <li><a href="#electrics">Electrics and water</a></li>
+          <li><a href="#light">Light and noise</a></li>
+          <li><a href="#signal">Signal and broadband</a></li>
+          <li><a href="#storage">Storage</a></li>
+          <li><a href="#questions">Questions for the agent</a></li>
+          <li><a href="#after">After the viewing</a></li>
+        </ul>
+      </nav>
 
       <div class="checklist-body" id="checklist">
         <section class="card" id="before" aria-labelledby="h-before">
