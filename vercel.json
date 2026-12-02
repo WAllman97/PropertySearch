@@ -5,6 +5,14 @@
   "installCommand": "cd frontend && npm install",
   "rewrites": [
     {
+      "source": "/house-viewing-checklist",
+      "destination": "/house-viewing-checklist/index.html"
+    },
+    {
+      "source": "/cost-of-buying-calculator",
+      "destination": "/cost-of-buying-calculator/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

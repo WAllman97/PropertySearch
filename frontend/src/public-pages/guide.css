@@ -1,0 +1,1011 @@
+/* Public guide pages (/house-viewing-checklist, /cost-of-buying-calculator).
+   Standalone and small on purpose: these pages don't load the app or
+   App.css, so they're fast on a phone. Colours match App.css. */
+
+:root {
+  --bg: #f8f6f2;
+  --surface: #ffffff;
+  --surface-soft: #fbfaf7;
+  --primary: #223a33;
+  --primary-soft: #dcefe4;
+  --accent: #b08d57;
+  /* Darker accent for small text on cream: 4.6:1 contrast. */
+  --accent-text: #8a6a3a;
+  --accent-soft: #f3e7c4;
+  --border: #e4ddd2;
+  --text: #1f2937;
+  /* Muted text: 4.8:1 on the cream background. */
+  --muted: #5f6672;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow-soft: 0 4px 14px rgba(31, 41, 55, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "Manrope", "Inter", "SF Pro Display", -apple-system, "Segoe UI", Arial, sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(176, 141, 87, 0.08), transparent 34%) no-repeat,
+    var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  font-size: 17px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+a {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--accent-text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip-link:focus {
+  left: 16px;
+  top: 12px;
+  background: var(--surface);
+  padding: 8px 12px;
+  border-radius: 8px;
+  z-index: 10;
+}
+
+/* ---- Top bar and footer ------------------------------------------------ */
+
+.guide-top {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 18px 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-weight: 900;
+  font-size: 18px;
+  color: var(--primary);
+}
+
+.brand img {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.guide-top .top-link {
+  font-size: 15px;
+}
+
+.guide {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 18px 16px 48px;
+}
+
+.eyebrow {
+  margin: 18px 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+  color: var(--accent-text);
+  font-weight: 900;
+}
+
+h1 {
+  font-size: clamp(30px, 6vw, 44px);
+  line-height: 1.12;
+  margin: 0 0 14px;
+  color: var(--primary);
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 0 0 10px;
+  color: var(--primary);
+}
+
+h3 {
+  font-size: 18px;
+  margin: 18px 0 6px;
+  color: var(--primary);
+}
+
+.lede {
+  font-size: 19px;
+  margin: 0 0 16px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 14px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  padding: 22px 20px;
+  margin: 18px 0;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #1a2f29;
+  color: #fff;
+}
+
+.button.secondary {
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.button.secondary:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+/* Call to action into the app. */
+.cta {
+  background: var(--primary);
+  color: #f8f6f2;
+  border-radius: var(--radius-lg);
+  padding: 22px 20px;
+  margin: 26px 0;
+}
+
+.cta h2 {
+  color: #fff;
+  font-size: 22px;
+}
+
+.cta p {
+  margin: 0 0 14px;
+}
+
+.cta .button {
+  background: #f8f6f2;
+  color: var(--primary);
+  border-color: #f8f6f2;
+}
+
+.cta .button:hover {
+  background: var(--accent-soft);
+}
+
+.cta .small {
+  color: #d9e4de;
+  margin: 10px 0 0;
+}
+
+.guide-foot {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.guide-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+}
+
+/* ---- Checklist --------------------------------------------------------- */
+
+/* Section links: one row you can swipe, stuck to the top while you scroll,
+   with how many checks are ticked (filled in by checklist.js). */
+.toc-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 14px -16px 0;
+  padding: 8px 16px 10px;
+  background: rgba(248, 246, 242, 0.96);
+  border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.progress[hidden] {
+  display: none;
+}
+
+.progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+  border-radius: inherit;
+  transition: width 0.2s ease;
+}
+
+.toc {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.toc::-webkit-scrollbar {
+  display: none;
+}
+
+.toc li {
+  flex: none;
+}
+
+.toc a {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.toc a[aria-current="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* Jumping to a section shouldn't hide its heading under the sticky bar. */
+.checklist-body > section {
+  scroll-margin-top: 104px;
+}
+
+.card h2 .count {
+  float: right;
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.9;
+}
+
+.card h2 .count.done {
+  color: var(--primary);
+}
+
+.checks {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.checks li {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.checks li:first-child {
+  border-top: 0;
+}
+
+.checks label {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.checks input[type="checkbox"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 3px 0 0;
+  accent-color: var(--primary);
+}
+
+.checks strong {
+  display: block;
+  color: var(--text);
+}
+
+.checks .why {
+  display: block;
+  color: var(--muted);
+  font-size: 15.5px;
+}
+
+.checks input:checked + span strong {
+  text-decoration: line-through;
+  text-decoration-color: var(--accent);
+}
+
+.checks input:checked + span {
+  opacity: 0.6;
+}
+
+/* ---- Phones ------------------------------------------------------------ */
+
+@media (max-width: 600px) {
+  body {
+    font-size: 16px;
+  }
+
+  .guide {
+    padding-top: 8px;
+  }
+
+  .eyebrow {
+    margin-top: 10px;
+  }
+
+  h1 {
+    font-size: 30px;
+    margin-bottom: 10px;
+  }
+
+  .lede {
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  .guide > .muted {
+    font-size: 15px;
+    margin: 0 0 12px;
+  }
+
+  .actions .button {
+    flex: 1;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+
+  /* Cards wider on a phone: more room for the words. */
+  .card {
+    margin: 12px -6px;
+    padding: 18px 14px 10px;
+    border-radius: var(--radius-md);
+  }
+
+  .card h2 {
+    font-size: 21px;
+  }
+
+  .section-intro {
+    font-size: 15px;
+  }
+
+  .checks li {
+    padding: 12px 0;
+  }
+
+  .checks label {
+    gap: 12px;
+  }
+
+  .checks input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+  }
+
+  .checks strong {
+    font-size: 16.5px;
+    line-height: 1.35;
+  }
+
+  .checks .why {
+    font-size: 15px;
+    line-height: 1.45;
+    margin-top: 2px;
+  }
+
+  .cta {
+    margin: 20px -6px;
+    padding: 20px 16px;
+  }
+
+  .cta .button {
+    width: 100%;
+  }
+}
+
+.section-intro {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+
+/* ---- Calculator -------------------------------------------------------- */
+
+.calc {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 760px) {
+  .calc {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.field {
+  margin: 0 0 14px;
+}
+
+.field label,
+.field legend {
+  display: block;
+  font-weight: 800;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.field .hint {
+  display: block;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.money,
+.unit {
+  display: flex;
+  align-items: center;
+  border: 1px solid #b9b2a6;
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.money span,
+.unit span {
+  padding: 0 10px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.money input,
+.unit input {
+  border: 0;
+  width: 100%;
+  padding: 10px 10px 10px 0;
+  min-height: 44px;
+  background: transparent;
+  color: var(--text);
+}
+
+.unit input {
+  padding-left: 12px;
+}
+
+.money:focus-within,
+.unit:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.money input:focus,
+.unit input:focus {
+  outline: none;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+
+.choice {
+  display: flex;
+  gap: 8px;
+}
+
+.choice label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #b9b2a6;
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.choice input {
+  accent-color: var(--primary);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.results {
+  position: sticky;
+  top: 12px;
+}
+
+.results table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.results th,
+.results td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-weight: 500;
+  vertical-align: top;
+}
+
+.results td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+  padding-left: 12px;
+}
+
+.results .note {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.results tr.total th,
+.results tr.total td {
+  border-bottom: 0;
+  border-top: 2px solid var(--primary);
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--primary);
+  padding-top: 12px;
+}
+
+.monthly {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.monthly strong {
+  display: block;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.flag {
+  background: var(--accent-soft);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14.5px;
+  margin: 10px 0 0;
+}
+
+.flag[hidden] {
+  display: none;
+}
+
+/* "Other costs": folded into one line with its total. */
+.more-costs {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  margin: 4px 0 14px;
+}
+
+.more-costs summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 40px 12px 14px;
+  position: relative;
+}
+
+.more-costs summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-costs summary::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 19px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--primary);
+  border-bottom: 2px solid var(--primary);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.more-costs[open] summary::after {
+  transform: rotate(-135deg);
+  top: 23px;
+}
+
+.more-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.more-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.more-costs .hint {
+  display: block;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.more-costs .two {
+  padding: 0 14px 2px;
+}
+
+/* Phones: the totals stay in view at the bottom while you fill in the form. */
+.result-bar {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .result-bar:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 -6px 20px rgba(31, 41, 55, 0.18);
+  }
+
+  .result-bar div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .result-bar span {
+    font-size: 12px;
+    color: #d9e4de;
+    font-weight: 700;
+  }
+
+  .result-bar strong {
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-bar a {
+    margin-left: auto;
+    color: #fff;
+    font-size: 14px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 999px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .results {
+    position: static;
+    scroll-margin-top: 12px;
+  }
+
+  /* Room for the bar under the last thing on the page. */
+  body.has-result-bar {
+    padding-bottom: 76px;
+  }
+}
+
+@media (max-width: 600px) {
+  .calc {
+    gap: 0;
+  }
+
+  .calc .card {
+    margin: 12px -6px;
+    padding: 18px 14px 6px;
+  }
+
+  .calc h2 {
+    font-size: 21px;
+  }
+
+  /* The price matters most: make it the biggest box. */
+  #price {
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  .choice label {
+    padding: 8px 10px;
+  }
+
+  .results table {
+    font-size: 15.5px;
+  }
+
+  .results tr.total th,
+  .results tr.total td {
+    font-size: 18px;
+  }
+
+  .monthly strong {
+    font-size: 24px;
+  }
+
+  .rates {
+    font-size: 15px;
+  }
+}
+
+.rates {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 14px;
+  font-size: 15.5px;
+}
+
+.rates caption {
+  text-align: left;
+  font-weight: 800;
+  padding-bottom: 6px;
+}
+
+.rates th,
+.rates td {
+  border-bottom: 1px solid var(--border);
+  padding: 7px 8px 7px 0;
+  text-align: left;
+}
+
+.rates td:last-child,
+.rates th:last-child {
+  text-align: right;
+}
+
+.worked {
+  padding-left: 20px;
+}
+
+.worked li {
+  margin-bottom: 6px;
+}
+
+dl.costs dt {
+  font-weight: 800;
+  color: var(--primary);
+  margin-top: 14px;
+}
+
+dl.costs dd {
+  margin: 4px 0 0;
+}
+
+/* ---- Print: the checklist on two sheets of A4 --------------------------- */
+
+@page {
+  size: A4;
+  margin: 11mm 11mm 12mm;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff;
+    font-size: 9pt;
+    line-height: 1.32;
+    color: #000;
+  }
+
+  .no-print,
+  .toc-bar,
+  .card h2 .count,
+  .guide-top,
+  .guide-foot,
+  .cta,
+  .toc,
+  .skip-link {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .guide {
+    max-width: none;
+    padding: 0;
+  }
+
+  h1 {
+    font-size: 16pt;
+    margin: 0 0 2pt;
+  }
+
+  .eyebrow {
+    display: none;
+  }
+
+  .lede {
+    font-size: 9pt;
+    margin: 0 0 4pt;
+  }
+
+  .checklist-body {
+    column-count: 2;
+    column-gap: 7mm;
+  }
+
+  .card {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    margin: 0 0 5pt;
+    background: none;
+  }
+
+  .card h2 {
+    font-size: 10pt;
+    margin: 0 0 1pt;
+    padding-bottom: 1pt;
+    border-bottom: 0.75pt solid #223a33;
+    break-after: avoid;
+  }
+
+  .section-intro {
+    display: none;
+  }
+
+  .checks {
+    margin: 0;
+  }
+
+  .checks li {
+    padding: 1.6pt 0;
+    border: 0;
+    break-inside: avoid;
+  }
+
+  .checks label {
+    gap: 4pt;
+  }
+
+  .checks input[type="checkbox"] {
+    width: 8pt;
+    height: 8pt;
+    margin: 1pt 0 0;
+  }
+
+  .checks .why {
+    font-size: 8.2pt;
+    color: #333;
+  }
+
+  .checks strong {
+    display: inline;
+  }
+
+  .checks input:checked + span strong {
+    text-decoration: none;
+  }
+
+  .print-foot {
+    margin-top: 4pt;
+    font-size: 7.5pt;
+    color: #444;
+  }
+
+  a {
+    text-decoration: none;
+    color: #000;
+  }
+}

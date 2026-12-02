@@ -1,67 +1,21 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { stampDuty, monthlyRepayment, pounds } from "../utils/homeCosts";
 
 // What a home would really cost the household: stamp duty, the deposit, the
 // monthly mortgage and how it sits against their budget. Inputs come from
 // Settings → Buying position (buyer_positions, migrations 015 and 036). It's
 // an estimate, and every screen that shows it says so.
 
-// Stamp duty (SDLT) on a home in England, standard residential rates from
-// 1 April 2025. Each band's rate applies only to the slice of the price
-// inside it. Update these when the government changes the rates.
-export const STAMP_DUTY = {
-  standard: [
-    { upTo: 125000, rate: 0 },
-    { upTo: 250000, rate: 0.02 },
-    { upTo: 925000, rate: 0.05 },
-    { upTo: 1500000, rate: 0.1 },
-    { upTo: Infinity, rate: 0.12 },
-  ],
-  // First-time buyer relief: only when the price is £500,000 or less.
-  // Above that, first-time buyers pay the standard rates.
-  firstTime: {
-    maxPrice: 500000,
-    bands: [
-      { upTo: 300000, rate: 0 },
-      { upTo: 500000, rate: 0.05 },
-    ],
-  },
-};
+// Stamp duty and the repayment maths live in utils/homeCosts.js, shared with
+// the public cost calculator page. Re-exported for existing importers.
+export { STAMP_DUTY, stampDuty, monthlyRepayment } from "../utils/homeCosts";
 
 // Used until the buyer sets their own in Settings.
 export const DEFAULT_MORTGAGE_RATE = 4.5;
 export const DEFAULT_MORTGAGE_TERM = 25;
 // No deposit given: assume 10%, a common minimum.
 const ASSUMED_DEPOSIT_SHARE = 0.1;
-
-function bandTax(price, bands) {
-  let tax = 0;
-  let from = 0;
-  for (const band of bands) {
-    if (price <= from) break;
-    tax += (Math.min(price, band.upTo) - from) * band.rate;
-    from = band.upTo;
-  }
-  return Math.round(tax);
-}
-
-// { amount, relief } where relief says whether first-time buyer rates applied.
-export function stampDuty(price, firstTimeBuyer = false) {
-  if (!price || price <= 0) return { amount: 0, relief: false };
-  if (firstTimeBuyer && price <= STAMP_DUTY.firstTime.maxPrice) {
-    return { amount: bandTax(price, STAMP_DUTY.firstTime.bands), relief: true };
-  }
-  return { amount: bandTax(price, STAMP_DUTY.standard), relief: false };
-}
-
-// Standard repayment mortgage: the same payment every month for the term.
-export function monthlyRepayment(loan, ratePercent, years) {
-  if (!loan || loan <= 0 || !years) return 0;
-  const months = years * 12;
-  const r = ratePercent / 100 / 12;
-  if (!r) return loan / months;
-  return (loan * r) / (1 - Math.pow(1 + r, -months));
-}
 
 // Has this household said they're a first-time buyer? The explicit setting
 // (036) wins; before it's set, "first-time buyer" as their selling status.
@@ -100,8 +54,6 @@ export function estimateCost(price, position) {
     overBudget: budget ? value - budget : null,
   };
 }
-
-const pounds = (n) => `£${Math.round(n).toLocaleString("en-GB")}`;
 
 // The household's buying position, for cost estimates. null until loaded,
 // {} when there isn't one (estimates then use the defaults).

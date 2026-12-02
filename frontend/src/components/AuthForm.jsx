@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
-import { apiUrl, siteUrl } from "../lib/platform";
+import { apiUrl, isNativeApp, siteUrl } from "../lib/platform";
 import { CheckYourEmail } from "./ConfirmEmail";
 import HumanCheck, { humanCheckOn } from "./HumanCheck";
 
@@ -8,6 +8,19 @@ import HumanCheck, { humanCheckOn } from "./HumanCheck";
 // person (most App Store downloads) gets Create account first. Set by App.jsx
 // once a session exists.
 export const SEEN_ACCOUNT_KEY = "ps:hasLoggedIn";
+
+// The free public guides (their own static pages, not part of the app).
+// Linked here so people and Google can find them from the front page. Not in
+// the phone app: those pages are on the website.
+function GuideLinks() {
+  if (isNativeApp) return null;
+  return (
+    <p className="muted auth-agent-link">
+      Free guides: <a href="/house-viewing-checklist">House viewing checklist</a> ·{" "}
+      <a href="/cost-of-buying-calculator">Cost of buying calculator</a>
+    </p>
+  );
+}
 
 function seenAccountHere() {
   try {
@@ -293,6 +306,7 @@ function AuthForm({ invite = null, agentInvite = null }) {
         <p className="muted auth-agent-link">
           By signing up you agree to our <a href="/privacy">privacy policy</a>.
         </p>
+        <GuideLinks />
 
         <button type="button" className="link-button" onClick={() => switchMode("login")}>
           Already have an account? Log in
@@ -351,6 +365,7 @@ function AuthForm({ invite = null, agentInvite = null }) {
         Estate agent? <a href="/agent">Sign in or sign up here</a> ·{" "}
         <a href="/privacy">Privacy</a>
       </p>
+      <GuideLinks />
     </div>
   );
 }
