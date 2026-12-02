@@ -120,6 +120,25 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 2 Dec: Jobs on time: Supabase starts the GitHub workflows (migration 047)
+- **Why:** GitHub's own timer ran scheduled workflows 8–21 hours late; viewing reminders ran once in 20 hours.
+- **How it works now:**
+  - Supabase's `pg_cron` calls GitHub's "run this workflow now" API on each job's timetable, via `pg_net` and `dispatch_workflow()`.
+  - GitHub starts those requests within seconds.
+  - The workflows are unchanged, and their own GitHub timers stay on as a backup. Every job is safe to run twice.
+- **Timetable (UTC):**
+  - viewing reminders: hourly
+  - backup: 02:30
+  - sold prices: 06:00
+  - billing sync: 06:30
+  - monthly report: 08:00 on the 1st–3rd
+  - trial emails: 09:00
+- **/admin → Scheduled jobs** shows the last start per job and GitHub's answer.
+- **Token:** a GitHub fine-grained token, PropertySearch only, "Actions: Read and write".
+  - It's stored in Supabase Vault as `github_dispatch_token`.
+  - **It expires after a year:** renew it before then. A 401 on /admin means it has expired.
+  - To replace it: `select vault.update_secret((select id from vault.secrets where name = 'github_dispatch_token'), '<new token>');`
+
 ### 1 Dec: Buyer demand card for agents (migration 045, network effect point 4)
 - **Where:** Agent portal → Today → "Buyer demand", under "Invite your buyers".
 - **What agents see:** anonymous totals of active ViewPal buyers looking in a postcode district, from any agency:
