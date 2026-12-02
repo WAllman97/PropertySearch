@@ -101,6 +101,10 @@ function loadEnvFile(file) {
 // ios/App/App/App.entitlements; links arrive in src/lib/sharedLinks.js.
 const BUNDLE_ID = 'com.wallman97.propertysearch'
 
+// Public guide pages (see publicPages below). They're web pages, not app
+// screens, so they must open in Safari even when the app is installed.
+const PUBLIC_PAGES = ['house-viewing-checklist', 'cost-of-buying-calculator']
+
 function appleAppSiteAssociation() {
   return {
     name: 'apple-app-site-association',
@@ -122,11 +126,19 @@ function appleAppSiteAssociation() {
               details: [
                 {
                   appIDs: [appID],
-                  // Everything except the API opens in the app.
-                  components: [{ '/': '/api/*', exclude: true }, { '/': '*' }],
+                  // Everything except the API and the public guide pages
+                  // opens in the app. Excludes must come before the '*'.
+                  components: [
+                    { '/': '/api/*', exclude: true },
+                    ...PUBLIC_PAGES.flatMap((name) => [
+                      { '/': `/${name}`, exclude: true },
+                      { '/': `/${name}/*`, exclude: true },
+                    ]),
+                    { '/': '*' },
+                  ],
                   // Older iOS versions read this instead.
                   appID,
-                  paths: ['NOT /api/*', '*'],
+                  paths: ['NOT /api/*', ...PUBLIC_PAGES.flatMap((name) => [`NOT /${name}`, `NOT /${name}/*`]), '*'],
                 },
               ],
             },
@@ -145,7 +157,6 @@ function appleAppSiteAssociation() {
 // index.html. vercel.json rewrites /<page> to these files before its
 // catch-all. Add new public pages here and in public/sitemap.xml.
 const root = path.dirname(fileURLToPath(import.meta.url))
-const PUBLIC_PAGES = ['house-viewing-checklist', 'cost-of-buying-calculator']
 
 function publicPages() {
   // Same as the rewrites in vercel.json: /<page> serves /<page>/index.html,
