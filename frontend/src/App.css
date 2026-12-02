@@ -3597,6 +3597,14 @@ button.link-button:hover {
   color: var(--primary);
 }
 
+/* "Total cash needed": a rule above it, like the end of a sum. */
+.total-cost-breakdown .total-cost-sum {
+  border-top: 1px solid var(--border-strong);
+  padding-top: 6px;
+  color: var(--primary);
+  font-weight: 900;
+}
+
 .total-cost-breakdown dd.over {
   color: var(--danger);
 }
