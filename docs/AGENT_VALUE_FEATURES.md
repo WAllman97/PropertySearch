@@ -6,11 +6,58 @@ justify:
 | # | Feature | Status |
 |---|---|---|
 | 3 | Monthly "what ViewPal did for you" email and portal card | **Built 27 Nov** (migration 040, run 27 Nov) |
-| 1 | Valuation leads | Design below. **Hold the build until the agent meeting on 4 Dec** |
-| 2 | Viewing feedback for the vendor | Mostly already built in migration 035. Design for the rest is below. **Hold the build until 4 Dec** |
+| 1 | Valuation leads | **Built 2 Dec, switched off** (migration 048): admins only until the switch is turned on in /admin |
+| 2 | Viewing feedback for the vendor | **Extras built 2 Dec, switched off** (migration 048) |
 
 Out of scope: CRM integrations, AI search, mortgage tools. Pricing and
 annual billing are a separate Stripe task.
+
+## Built for the 4 Dec meeting (migration 048, switched off)
+
+Both features sit behind switches in **/admin → Features being tried out**.
+While a switch is off, only admins see the feature (so it can be demoed on a
+real account); switching it on shows it to every buyer and agent.
+
+**Vendor feedback extras**
+- Buyer: after a viewing, "How was it?" has four answers: Not for us /
+  Maybe / Very interested / Likely to offer. Then "And the price?": Asking
+  too much / About right / Good value, plus the optional note.
+- The hourly job sends **one reminder** 24 hours after the first ask if
+  nobody has answered (`viewing_bookings.feedback_reminded_at`), then stops.
+- Agent: the feedback tags show the view on price. Each listing's feedback
+  has **Copy for vendor**: a plain-text summary with counts by interest and by
+  price view, plus the comments. No buyer names.
+- The seller report shows "On the price: …". Old "Want a second look"
+  answers still show as before, and the demand card counts all keen answers
+  together.
+
+**Valuation leads**
+- Buyer: only if their position says "Need to sell, not listed yet". Once
+  per agent, a Dashboard card after they've booked with that agent asks "Free
+  valuation from {agency}?", with an optional postcode, Yes, please / Not now.
+  The card says exactly what's shared. In Settings → What agents see →
+  "Free valuations" they can ask any agent they deal with, see their
+  requests and **Withdraw**.
+- Consent is recorded on the server: who, when, and the exact wording shown.
+- Agent: **Valuation leads** card on Today with name, email, phone, area,
+  timeframe and a status of New / Contacted / Valuation booked / Instructed /
+  Lost. The whole branch sees each lead.
+- The hourly job **emails each new lead** to everyone at the branch.
+  Replies go to the buyer. It also sends a push.
+- /admin: leads by branch (total, open, instructed, said not now).
+- The privacy policy has a line about it.
+
+**Defaults chosen for the meeting's questions (easy to change):**
+
+| Question | Built as |
+|---|---|
+| Branch-wide or the one agent? | Branch-wide |
+| Sell area: district or full address? | Postcode district only (the buyer can type a full postcode; only the district is kept) |
+| Ask after booking: too pushy? | Not in the booking flow: a Dashboard card afterwards, once per agent, and in Settings |
+| Vendor email sent by ViewPal, or copy + link? | Copy for vendor plus the existing seller report link; no email from ViewPal yet |
+| Buyer profile before booking? | Not built: agents still see a buyer's position only after a booking or offer |
+
+Not done yet: the monthly report doesn't count valuation leads.
 
 ## 3. Monthly report (built)
 

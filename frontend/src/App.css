@@ -4440,3 +4440,59 @@ textarea {
     -webkit-box-orient: vertical;
   }
 }
+
+/* Free valuation question (ValuationAsk.jsx, migration 048) */
+.valuation-card {
+  border-color: var(--accent);
+}
+
+.valuation-ask p {
+  margin: 0 0 10px;
+}
+
+.valuation-ask-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.valuation-ask .muted {
+  color: var(--muted);
+}
+
+.valuation-ask .small {
+  font-size: 0.85rem;
+}
+
+.valuation-postcode {
+  display: grid;
+  gap: 4px;
+  max-width: 380px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+}
+
+.valuation-ask-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.valuation-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.valuation-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.valuation-list .muted {
+  color: var(--muted);
+}

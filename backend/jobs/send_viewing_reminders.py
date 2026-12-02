@@ -510,6 +510,197 @@ def ask_for_viewing_feedback():
     return failed
 
 
+def _feature_on(key):
+    """A switch from /admin (migration 048). Off, or before 048: False."""
+    try:
+        rows = supabase.table("app_features").select("enabled").eq("key", key).limit(1).execute().data or []
+    except Exception:
+        return False
+    return bool(rows and rows[0].get("enabled"))
+
+
+FEEDBACK_REMIND_AFTER_HOURS = 24
+FEEDBACK_REMIND_GIVE_UP_HOURS = 72
+
+
+def remind_viewing_feedback():
+    """One reminder 24 hours after the feedback ask, if nobody has answered
+    (migration 048, only with the vendor-feedback switch on). Claimed first
+    (viewing_bookings.feedback_reminded_at) so it's sent once, then stops."""
+    if not _feature_on("feedback_extras"):
+        return 0
+    now = datetime.now(timezone.utc)
+    rows = (
+        supabase.table("viewing_bookings")
+        .select("id, buyer_id, property_id, feedback_asked_at, viewing_slots!inner(starts_at, agent_listings(address))")
+        .eq("status", "confirmed")
+        .is_("feedback_reminded_at", "null")
+        .not_.is_("buyer_id", "null")
+        .not_.is_("property_id", "null")
+        .lte("feedback_asked_at", (now - timedelta(hours=FEEDBACK_REMIND_AFTER_HOURS)).isoformat())
+        .gte("feedback_asked_at", (now - timedelta(hours=FEEDBACK_REMIND_GIVE_UP_HOURS)).isoformat())
+        .execute()
+    ).data or []
+
+    failed = 0
+    for booking in rows:
+        slot = booking.get("viewing_slots") or {}
+        address = (slot.get("agent_listings") or {}).get("address") or "your viewing"
+        member = (
+            supabase.table("household_members").select("household_id").eq("user_id", booking["buyer_id"]).limit(1).execute()
+        ).data or []
+        if not member:
+            continue
+        household_id = member[0]["household_id"]
+        starts = _parse(slot["starts_at"])
+        answered = (
+            supabase.table("viewing_feedback")
+            .select("id")
+            .eq("household_id", household_id)
+            .eq("property_id", booking["property_id"])
+            .gte("viewing_at", (starts - timedelta(hours=1)).isoformat())
+            .lte("viewing_at", (starts + timedelta(hours=1)).isoformat())
+            .execute()
+        ).data
+        try:
+            claimed = (
+                supabase.table("viewing_bookings")
+                .update({"feedback_reminded_at": now.isoformat()})
+                .eq("id", booking["id"])
+                .is_("feedback_reminded_at", "null")
+                .execute()
+            ).data
+        except Exception as error:
+            print(f"Could not claim feedback reminder for booking {booking['id'][:8]}: {error}")
+            failed += 1
+            continue
+        if not claimed or answered:
+            continue  # Another run has it, or they've answered: nothing to send.
+
+        title = f"Still time to say how {address} went"
+        link = f"{APP_URL.rstrip('/')}/?view=dashboard"
+        emailed = email_failed = False
+        try:
+            recipients = member_emails(supabase, household_id)
+            if recipients:
+                body = _email_page(
+                    title,
+                    f"""<p style="margin:0 0 16px;">The agent passes buyers' feedback to the seller. It takes one tap: how interested you are, and what you thought of the price.</p>
+<p style="margin:0 0 16px;"><a href="{_esc(link)}" style="background:#223a33;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Say how it went</a></p>
+<p style="margin:0;color:#6b7280;font-size:13px;">This is the only reminder. The seller sees your answer without your name.</p>""",
+                )
+                send_resend_email(title, body, recipients)
+                emailed = True
+        except Exception as error:
+            email_failed = True
+            print(f"Feedback reminder email failed for booking {booking['id'][:8]}: {error}")
+        pushed = 0
+        try:
+            pushed = send_to_household(
+                supabase, household_id, title=title, body="One tap tells the agent and the seller.", url="/?view=dashboard"
+            )
+        except Exception as error:
+            print(f"Feedback reminder push failed for booking {booking['id'][:8]}: {error}")
+        if emailed or pushed:
+            print(f"Reminded about feedback on booking {booking['id'][:8]}.")
+        elif email_failed:
+            failed += 1
+            try:
+                supabase.table("viewing_bookings").update({"feedback_reminded_at": None}).eq("id", booking["id"]).execute()
+            except Exception as release_error:
+                print(f"Could not release feedback reminder for booking {booking['id'][:8]}: {release_error}")
+    return failed
+
+
+VALUATION_TIMEFRAME = {
+    "asap": "wants to move as soon as possible",
+    "3_months": "wants to move within 3 months",
+    "6_months": "wants to move within 6 months",
+    "flexible": "is flexible on timing",
+}
+
+
+def _valuation_email(lead):
+    """(subject, html) for one valuation lead."""
+    name = lead.get("contact_name") or "A buyer"
+    area = lead.get("sell_area")
+    details = [f"<strong>{_esc(name)}</strong>"]
+    if lead.get("contact_email"):
+        email = _esc(lead["contact_email"])
+        details.append(f'<a href="mailto:{email}">{email}</a>')
+    if lead.get("contact_phone"):
+        details.append(_esc(lead["contact_phone"]))
+    about = f"Home to sell in {_esc(area)}" if area else "Area of the home not given"
+    if VALUATION_TIMEFRAME.get(lead.get("timeframe")):
+        about += f"; {VALUATION_TIMEFRAME[lead['timeframe']]}"
+    subject = f"Valuation lead: {name}" + (f" ({area})" if area else "")
+    portal = _esc(APP_URL.rstrip("/") + "/agent")
+    html_body = _email_page(
+        "A buyer would like a free valuation",
+        f"""<p style="margin:0 0 12px;">{" · ".join(details)}</p>
+<p style="margin:0 0 16px;">{about}. They're buying through ViewPal and asked your branch to value the home they're selling. They agreed to share these details with you.</p>
+<p style="margin:0 0 16px;"><a href="{portal}" style="background:#223a33;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">See it in your portal</a></p>
+<p style="margin:0;color:#6b7280;font-size:13px;">Reply to this email to reach them. Mark it Contacted, Booked or Instructed under Valuation leads.</p>""",
+    )
+    return subject, html_body
+
+
+def email_valuation_leads():
+    """Email each new valuation lead to everyone at the branch (migration 048).
+    Claimed first (valuation_leads.emailed_at) so each goes once; withdrawn
+    ones are skipped. Replies go straight to the buyer."""
+    try:
+        leads = (
+            supabase.table("valuation_leads")
+            .select("id, branch_key, agent_id, contact_name, contact_email, contact_phone, sell_area, timeframe")
+            .eq("answer", "yes")
+            .is_("withdrawn_at", "null")
+            .is_("emailed_at", "null")
+            .execute()
+        ).data or []
+    except Exception as error:
+        if "valuation_leads" in str(error):
+            return 0  # Before migration 048.
+        raise
+
+    failed = 0
+    for lead in leads:
+        key = lead["branch_key"]
+        query = supabase.table("agents").select("user_id, email")
+        query = query.eq("user_id", key[len("agent:"):]) if key.startswith("agent:") else query.eq("signup_code", key)
+        agents = [a for a in (query.execute().data or []) if a.get("email")]
+        if not agents:
+            continue
+        now = datetime.now(timezone.utc)
+        claimed = (
+            supabase.table("valuation_leads")
+            .update({"emailed_at": now.isoformat()})
+            .eq("id", lead["id"])
+            .is_("emailed_at", "null")
+            .execute()
+        ).data
+        if not claimed:
+            continue
+        subject, html_body = _valuation_email(lead)
+        try:
+            send_resend_email(subject, html_body, [a["email"] for a in agents], reply_to=lead.get("contact_email"))
+        except Exception as error:
+            failed += 1
+            print(f"Valuation lead email failed for {lead['id'][:8]}: {error}")
+            try:
+                supabase.table("valuation_leads").update({"emailed_at": None}).eq("id", lead["id"]).execute()
+            except Exception as release_error:
+                print(f"Could not release valuation lead {lead['id'][:8]}: {release_error}")
+            continue
+        for a in agents:
+            try:
+                _agent_push(a["user_id"], "New valuation lead", f"{lead.get('contact_name') or 'A buyer'} would like a free valuation.")
+            except Exception:
+                pass
+        print(f"Emailed valuation lead {lead['id'][:8]} to {len(agents)} agent(s).")
+    return failed
+
+
 def mark_past_viewings_viewed():
     """Move homes from "Viewing booked" to "Viewed" once the viewing is over.
 
@@ -669,6 +860,8 @@ if __name__ == "__main__":
         run_viewing_reminders,
         send_setup_call_reminders,
         ask_for_viewing_feedback,
+        remind_viewing_feedback,
+        email_valuation_leads,
         clean_up_old_rows,
     ):
         try:

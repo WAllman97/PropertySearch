@@ -18,6 +18,8 @@ import "./AgentPortal.css";
 import MoneyInput from "../components/MoneyInput";
 import BranchBilling, { cameBackFromStripe } from "../components/BranchBilling";
 import BuyerDemand from "../components/BuyerDemand";
+import ValuationLeads from "../components/ValuationLeads";
+import { FEEDBACK_ORDER, FEEDBACK_TEXT, feedbackLine, vendorSummary } from "../lib/feedback";
 
 // Estate agent area at /agent: sign up or log in, add listings, publish
 // viewing times, and see who has booked. Agents are separate accounts from
@@ -67,18 +69,9 @@ function InlineConfirm({ text, confirmLabel = "Confirm", keepLabel = "Keep", bus
   );
 }
 
-// Buyers' one-tap answer after a viewing (migration 035).
-const FEEDBACK_TEXT = {
-  not_for_us: "Not for us",
-  maybe: "Maybe",
-  second_look: "Want a second look",
-};
-
-// "Maybe · 'small garden'"
-function feedbackText(f) {
-  if (!f) return "";
-  return `${FEEDBACK_TEXT[f.answer] || f.answer}${f.note ? ` · "${f.note}"` : ""}`;
-}
+// Buyers' answer after a viewing (migrations 035 and 048): "Likely to
+// offer · price about right · 'Loved the garden'".
+const feedbackText = feedbackLine;
 
 function FeedbackTag({ feedback, earlier }) {
   if (!feedback) return null;
@@ -1925,11 +1918,26 @@ function ListingStatus({ listing, agentId, upcomingBookings = [], onChanged }) {
   );
 }
 
-// What buyers said after their viewings: a tally, then the latest few.
-function ListingFeedback({ feedback }) {
+// What buyers said after their viewings: a tally, then the latest few, and
+// a summary to paste into an email to the vendor (no buyer names).
+export function ListingFeedback({ feedback, listing }) {
   const [all, setAll] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState(false);
   if (!feedback.length) return null;
-  const tally = Object.keys(FEEDBACK_TEXT)
+  const summary = vendorSummary(listing?.address || "your home", feedback);
+
+  async function copySummary() {
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setManual(true);
+    }
+  }
+
+  const tally = FEEDBACK_ORDER
     .map((key) => ({ key, n: feedback.filter((f) => f.answer === key).length }))
     .filter((t) => t.n)
     .map((t) => `${t.n} ${FEEDBACK_TEXT[t.key]}`)
@@ -1951,10 +1959,26 @@ function ListingFeedback({ feedback }) {
           </li>
         ))}
       </ul>
-      {feedback.length > 3 && (
-        <button type="button" className="link-button" onClick={() => setAll(!all)}>
-          {all ? "Show less" : `Show all ${feedback.length}`}
+      <div className="agent-feedback-actions">
+        {feedback.length > 3 && (
+          <button type="button" className="link-button" onClick={() => setAll(!all)}>
+            {all ? "Show less" : `Show all ${feedback.length}`}
+          </button>
+        )}
+        <button type="button" className="secondary-button" onClick={copySummary}>
+          {copied ? "Copied" : "Copy for vendor"}
         </button>
+      </div>
+      {manual && (
+        <textarea
+          className="agent-copy-box"
+          readOnly
+          autoFocus
+          rows={8}
+          value={summary}
+          aria-label="Feedback summary to copy"
+          onFocus={(event) => event.target.select()}
+        />
       )}
     </div>
   );
@@ -2128,7 +2152,7 @@ function ListingCard({
 
       <ListingReach listing={listing} reach={reach} onSent={onChanged} />
 
-      <ListingFeedback feedback={feedback} />
+      <ListingFeedback feedback={feedback} listing={listing} />
 
       <SellerReportLink listing={listing} onChanged={onChanged} />
 
@@ -3341,6 +3365,8 @@ function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgen
           <InviteBuyers agent={agent} />
 
           <BuyerDemand refreshKey={listings.length} />
+
+          <ValuationLeads />
 
           <AgentGettingStarted
             agentId={agent.user_id}

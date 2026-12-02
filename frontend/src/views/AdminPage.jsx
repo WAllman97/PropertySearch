@@ -6,6 +6,7 @@ import SetupCalls from "../components/AdminSetupCalls";
 import MonthlyReports from "../components/AdminMonthlyReports";
 import NetworkHealth from "../components/AdminNetworkHealth";
 import SchedulerStatus from "../components/AdminScheduler";
+import FeatureSwitches from "../components/AdminFeatures";
 import "./AdminPage.css";
 
 // Founder's dashboard: /admin. Live numbers and targets from admin_metrics()
@@ -374,6 +375,7 @@ function Dashboard({ data, onReload }) {
         <BarChart title="Offers reported per month" points={offers.by_month} labelFor={monthLabel} unit="offers" />
       </section>
 
+      <FeatureSwitches />
       <MonthlyReports />
       <SchedulerStatus />
       <SetupCalls />

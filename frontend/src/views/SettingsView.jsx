@@ -12,6 +12,7 @@ import SearchStatus from "../components/SearchStatus";
 import AgentControls from "../components/AgentControls";
 import { MustHaveSettings } from "../components/MustHaves";
 import { formatShortGBP } from "../utils/market";
+import { ValuationSettings } from "../components/ValuationAsk";
 
 // Settings, simplified (2 Dec 2026, after feedback that it was messy): four
 // groups of one-line rows, like a phone's settings. Each row shows what's set
@@ -263,6 +264,7 @@ function SettingsView({ user, focusSection, onFocused, onLogOut, isAgent = false
                 <AgentControls householdId={household.id} />
               </>
             )}
+            <ValuationSettings />
           </>
         )}
         {row(
