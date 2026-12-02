@@ -86,6 +86,84 @@ export const TYPICAL_FEES = {
   removals: 900, // removal firm for a 2–3 bedroom home
 };
 
+// The fee estimates a household has set (buyer_positions.buying_costs,
+// migration 051) over the typical figures. Blank or missing = typical.
+export const FEE_KEYS = ["solicitor", "survey", "arrangement", "searches", "removals"];
+
+export function householdFees(position) {
+  const own = position?.buying_costs || {};
+  const fees = {};
+  for (const key of FEE_KEYS) {
+    const value = own[key];
+    fees[key] = value != null && value !== "" && Number(value) >= 0 ? Number(value) : TYPICAL_FEES[key];
+  }
+  return fees;
+}
+
+// ---- The app: the cost of each saved home --------------------------------
+
+// Used until the buyer sets their own in Settings.
+export const DEFAULT_MORTGAGE_RATE = 4.5;
+export const DEFAULT_MORTGAGE_TERM = 25;
+// No deposit given: assume 10%, a common minimum.
+const ASSUMED_DEPOSIT_SHARE = 0.1;
+
+// Has this household said they're a first-time buyer? The explicit setting
+// (036) wins; before it's set, "first-time buyer" as their selling status.
+export function isFirstTimeBuyer(position) {
+  if (position?.first_time_buyer != null) return position.first_time_buyer;
+  return position?.selling_status === "first_time";
+}
+
+// Everything a home's cost line and breakdown need (components/TotalCost),
+// from the household's buying position, or null with no price. The upfront
+// total adds up exactly as the public calculator does (costOfBuying).
+export function estimateCost(price, position) {
+  const value = Number(price);
+  if (!value || value <= 0) return null;
+  const cash = position?.buying_with === "cash";
+  const hasDeposit = position?.deposit != null && position.deposit !== "";
+  const deposit = cash
+    ? value
+    : Math.min(value, hasDeposit ? Number(position.deposit) : Math.round(value * ASSUMED_DEPOSIT_SHARE));
+  const rate = Number(position?.mortgage_rate ?? DEFAULT_MORTGAGE_RATE);
+  const term = Number(position?.mortgage_term_years ?? DEFAULT_MORTGAGE_TERM);
+  const own = position?.buying_costs || {};
+  const full = costOfBuying({
+    price: value,
+    firstTimeBuyer: isFirstTimeBuyer(position),
+    deposit,
+    rate,
+    term,
+    fees: householdFees(position),
+  });
+  const budget = position?.max_budget ? Number(position.max_budget) : null;
+  return {
+    price: value,
+    cash,
+    deposit,
+    depositAssumed: !cash && !hasDeposit,
+    loan: full.loan,
+    rate,
+    term,
+    monthly: full.monthly,
+    stampDuty: full.stampDuty,
+    relief: full.relief,
+    fees: {
+      solicitor: full.solicitor,
+      survey: full.survey,
+      arrangement: full.arrangement,
+      searches: full.searches,
+      removals: full.removals,
+    },
+    // Has the household put in any of its own fee figures?
+    feesOwn: FEE_KEYS.some((key) => own[key] != null && own[key] !== ""),
+    upfront: full.total,
+    budget,
+    overBudget: budget ? value - budget : null,
+  };
+}
+
 // The public calculator's whole breakdown. Every input is a plain number or
 // boolean; fees default to TYPICAL_FEES.
 export function costOfBuying({

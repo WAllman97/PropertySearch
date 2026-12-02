@@ -120,6 +120,13 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 2 Dec: Full upfront costs on each home (migration 051)
+- **Each home's cost breakdown** (Watchlist, Compare) now lists solicitor, survey, mortgage fee (not for cash buyers), searches and removals under stamp duty, ending in **Total cash needed**. It used to stop at deposit plus stamp duty. The headline line ("≈ £2,251/month · £7,500 stamp duty") is unchanged.
+- **Settings → Buying position → For cost estimates** has a box for each fee. Blank means the typical figure, shown as the placeholder (solicitor £1,800, survey £600, mortgage fee £999, searches £350, removals £900); put in a real quote when there is one. Stored in `buyer_positions.buying_costs`, private to the household.
+- **Same sums as the public calculator:** `estimateCost` moved from `TotalCost.jsx` into `src/utils/homeCosts.js` and adds up through `costOfBuying`, so a home in the app and `/cost-of-buying-calculator` give the same total for the same inputs.
+- **To do:** run `051_buying_costs.sql` in the Supabase SQL editor. Before it's run the app uses the typical figures and Settings saves everything except the fee boxes (it says so).
+- **Next (suggested):** the full viewing checklist in each home's viewing notes, next to the must-haves.
+
 ### 2 Dec: Public guide pages for search (organic buyer growth)
 - **`/house-viewing-checklist`:** a printable viewing checklist (about 1,800 words, 10 sections, a "why" line on every check), ticks remembered on the device, a "Print / save as PDF" button and a print stylesheet that fits 2 sides of A4. Calls to action halfway and at the end go to `/?ref=checklist`.
 - **`/cost-of-buying-calculator`:** price, first-time buyer, additional home, deposit, rate and term → stamp duty, deposit, solicitor, survey, mortgage fee, searches, removals (all fees editable), total cash needed and the monthly payment. Below it: what each cost is, the SDLT rate tables, first-time buyer relief and worked examples. Call to action `/?ref=cost-calculator`.
