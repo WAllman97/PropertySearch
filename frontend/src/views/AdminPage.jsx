@@ -5,6 +5,7 @@ import AuthForm from "../components/AuthForm";
 import SetupCalls from "../components/AdminSetupCalls";
 import MonthlyReports from "../components/AdminMonthlyReports";
 import NetworkHealth from "../components/AdminNetworkHealth";
+import SchedulerStatus from "../components/AdminScheduler";
 import "./AdminPage.css";
 
 // Founder's dashboard: /admin. Live numbers and targets from admin_metrics()
@@ -374,6 +375,7 @@ function Dashboard({ data, onReload }) {
       </section>
 
       <MonthlyReports />
+      <SchedulerStatus />
       <SetupCalls />
       <AgentTrials onChanged={load} />
 
