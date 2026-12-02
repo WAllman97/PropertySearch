@@ -4231,3 +4231,151 @@ textarea {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* ============================================================================
+   Settings, simplified (SettingsView.jsx, 2 Dec 2026): four groups of
+   one-line rows that open in place
+============================================================================ */
+
+.settings-page {
+  max-width: 860px;
+}
+
+.settings-group {
+  margin-bottom: 22px;
+}
+
+.settings-group-title {
+  margin: 0 0 8px 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card.settings-list {
+  padding: 0;
+  overflow: hidden;
+}
+
+.settings-row + .settings-row {
+  border-top: 1px solid var(--border);
+}
+
+.settings-row .settings-row-head {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+}
+
+.settings-row .settings-row-head:hover {
+  background: var(--surface-soft);
+}
+
+.settings-row .settings-row-head:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.settings-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-row-title {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.settings-row-summary {
+  font-size: 14px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-row .settings-chevron {
+  display: block;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.settings-row.open .settings-chevron {
+  transform: rotate(90deg);
+}
+
+.settings-row-body {
+  padding: 4px 18px 20px;
+}
+
+.settings-row-help {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.settings-row-subtitle {
+  margin: 22px 0 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+}
+
+.settings-row-link {
+  text-decoration: none;
+}
+
+.settings-account {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.settings-danger {
+  width: 100%;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 760px) {
+  .settings-group {
+    margin-bottom: 18px;
+  }
+
+  .settings-row .settings-row-head {
+    padding: 13px 14px;
+  }
+
+  .settings-row-body {
+    padding: 2px 14px 18px;
+  }
+
+  .settings-row .settings-chevron {
+    transform: none;
+  }
+
+  .settings-row.open .settings-chevron {
+    transform: rotate(90deg);
+  }
+
+  .settings-row-summary {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
