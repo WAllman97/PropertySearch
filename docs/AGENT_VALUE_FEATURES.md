@@ -6,13 +6,13 @@ justify:
 | # | Feature | Status |
 |---|---|---|
 | 3 | Monthly "what ViewPal did for you" email and portal card | **Built 27 Nov** (migration 040, run 27 Nov) |
-| 1 | Valuation leads | **Built 2 Dec, switched off** (migration 048): admins only until the switch is turned on in /admin |
-| 2 | Viewing feedback for the vendor | **Extras built 2 Dec, switched off** (migration 048) |
+| 1 | Valuation leads | **Built 2 Dec, switched on for everyone 2 Dec** (migration 048) |
+| 2 | Viewing feedback for the vendor | **Extras built 2 Dec, switched on for everyone 2 Dec** (migration 048) |
 
 Out of scope: CRM integrations, AI search, mortgage tools. Pricing and
 annual billing are a separate Stripe task.
 
-## Built for the 4 Dec meeting (migration 048, switched off)
+## Built for the 4 Dec meeting (migration 048, switched on 2 Dec)
 
 Both features sit behind switches in **/admin → Features being tried out**.
 While a switch is off, only admins see the feature (so it can be demoed on a
