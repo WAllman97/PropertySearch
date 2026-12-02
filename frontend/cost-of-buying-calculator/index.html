@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f6f2" />
+    <title>Cost of Buying a House Calculator: Stamp Duty, Fees and Mortgage | ViewPal</title>
+    <meta
+      name="description"
+      content="Work out the true cost of buying a home in England: stamp duty (with first-time buyer relief and the additional property surcharge), deposit, solicitor, survey, fees and your monthly mortgage."
+    />
+    <link rel="canonical" href="https://viewpal.app/cost-of-buying-calculator" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ViewPal" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:title" content="The true cost of buying a home: calculator" />
+    <meta
+      property="og:description"
+      content="Stamp duty, deposit, fees and the monthly mortgage, line by line. Free, for homes in England."
+    />
+    <meta property="og:url" content="https://viewpal.app/cost-of-buying-calculator" />
+    <meta property="og:image" content="https://viewpal.app/og/cost-of-buying-calculator.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ViewPal cost of buying calculator" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="The true cost of buying a home: calculator" />
+    <meta
+      name="twitter:description"
+      content="Stamp duty, deposit, fees and the monthly mortgage, line by line. Free, for homes in England."
+    />
+    <meta name="twitter:image" content="https://viewpal.app/og/cost-of-buying-calculator.png" />
+    <link rel="stylesheet" href="/src/public-pages/guide.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Cost of buying a home calculator",
+        "url": "https://viewpal.app/cost-of-buying-calculator",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "en-GB",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+        "publisher": { "@type": "Organization", "name": "ViewPal", "url": "https://viewpal.app" }
+      }
+    </script>
+  </head>
+  <body>
+    <!--guide-top-->
+
+    <main id="main" class="guide">
+      <p class="eyebrow">Free calculator · England</p>
+      <h1>The true cost of buying a home</h1>
+      <p class="lede">
+        The asking price is only the start. Put in the price and your deposit to see the cash you'll need on
+        completion, line by line, and what the mortgage will cost each month.
+      </p>
+      <p class="muted small">
+        An estimate, not advice. Stamp duty uses the rates for England that apply from {{RATES_FROM}}; Scotland and
+        Wales have their own taxes. The fees are typical figures you can change.
+      </p>
+
+      <form class="calc" id="calc" novalidate>
+        <div class="card">
+          <h2>Your purchase</h2>
+          <div class="field">
+            <label for="price">Purchase price</label>
+            <div class="money"><span aria-hidden="true">£</span><input id="price" name="price" inputmode="numeric" autocomplete="off" value="{{in:price}}" /></div>
+          </div>
+
+          <fieldset class="field">
+            <legend>First-time buyer?</legend>
+            <div class="choice">
+              <label><input type="radio" name="ftb" value="yes" checked /> Yes</label>
+              <label><input type="radio" name="ftb" value="no" /> No</label>
+            </div>
+            <span class="hint">You, and anyone buying with you, have never owned a home anywhere in the world.</span>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>Will you own another home after this purchase?</legend>
+            <div class="choice">
+              <label><input type="radio" name="additional" value="no" checked /> No</label>
+              <label><input type="radio" name="additional" value="yes" /> Yes</label>
+            </div>
+            <span class="hint">A second home or buy-to-let pays the higher rates. Not if you're replacing your main home.</span>
+          </fieldset>
+
+          <div class="field">
+            <label for="deposit">Deposit</label>
+            <div class="money"><span aria-hidden="true">£</span><input id="deposit" name="deposit" inputmode="numeric" autocomplete="off" value="{{in:deposit}}" aria-describedby="deposit-hint" /></div>
+            <span class="hint" id="deposit-hint">Enter the full price if you're buying with cash.</span>
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label for="rate">Mortgage rate</label>
+              <div class="unit"><input id="rate" name="rate" inputmode="decimal" autocomplete="off" value="{{in:rate}}" /><span aria-hidden="true">%</span></div>
+            </div>
+            <div class="field">
+              <label for="term">Term</label>
+              <div class="unit"><input id="term" name="term" inputmode="numeric" autocomplete="off" value="{{in:term}}" /><span aria-hidden="true">years</span></div>
+            </div>
+          </div>
+
+          <h3>Other costs (typical figures, change them)</h3>
+          <div class="two">
+            <div class="field">
+              <label for="solicitor">Solicitor</label>
+              <div class="money"><span aria-hidden="true">£</span><input id="solicitor" name="solicitor" inputmode="numeric" autocomplete="off" value="{{in:solicitor}}" /></div>
+            </div>
+            <div class="field">
+              <label for="survey">Survey</label>
+              <div class="money"><span aria-hidden="true">£</span><input id="survey" name="survey" inputmode="numeric" autocomplete="off" value="{{in:survey}}" /></div>
+            </div>
+            <div class="field">
+              <label for="arrangement">Mortgage fee</label>
+              <div class="money"><span aria-hidden="true">£</span><input id="arrangement" name="arrangement" inputmode="numeric" autocomplete="off" value="{{in:arrangement}}" /></div>
+            </div>
+            <div class="field">
+              <label for="searches">Searches</label>
+              <div class="money"><span aria-hidden="true">£</span><input id="searches" name="searches" inputmode="numeric" autocomplete="off" value="{{in:searches}}" /></div>
+            </div>
+            <div class="field">
+              <label for="removals">Removals</label>
+              <div class="money"><span aria-hidden="true">£</span><input id="removals" name="removals" inputmode="numeric" autocomplete="off" value="{{in:removals}}" /></div>
+            </div>
+          </div>
+          <noscript>
+            <p class="flag">
+              The figures shown are an example for a {{out:price}} home bought by a first-time buyer. Turn on
+              JavaScript to put in your own numbers.
+            </p>
+          </noscript>
+        </div>
+
+        <div class="card results" aria-live="polite" aria-atomic="false">
+          <h2>What you'll need</h2>
+          <p class="muted small" id="summary">{{summary}}</p>
+          <table>
+            <caption class="muted small" style="text-align: left; caption-side: bottom; padding-top: 8px">
+              Estimate only. Stamp duty at England rates from {{RATES_FROM}}.
+            </caption>
+            <tbody>
+              <tr>
+                <th scope="row">Stamp duty<span class="note" id="sd-note">{{sdNote}}</span></th>
+                <td data-out="stampDuty">{{out:stampDuty}}</td>
+              </tr>
+              <tr>
+                <th scope="row">Deposit</th>
+                <td data-out="deposit">{{out:deposit}}</td>
+              </tr>
+              <tr>
+                <th scope="row">Solicitor / conveyancing</th>
+                <td data-out="solicitor">{{out:solicitor}}</td>
+              </tr>
+              <tr>
+                <th scope="row">Survey<span class="note">Paid before exchange</span></th>
+                <td data-out="survey">{{out:survey}}</td>
+              </tr>
+              <tr>
+                <th scope="row">Mortgage arrangement fee</th>
+                <td data-out="arrangement">{{out:arrangement}}</td>
+              </tr>
+              <tr>
+                <th scope="row">Searches</th>
+                <td data-out="searches">{{out:searches}}</td>
+              </tr>
+              <tr>
+                <th scope="row">Removals</th>
+                <td data-out="removals">{{out:removals}}</td>
+              </tr>
+              <tr class="total">
+                <th scope="row">Total cash needed</th>
+                <td data-out="total">{{out:total}}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="monthly">
+            Monthly mortgage payment
+            <strong data-out="monthly">{{out:monthly}}</strong>
+            <span class="small" id="loan-line">{{loanLine}}</span>
+          </div>
+          <p class="flag" id="flag" {{flagHidden}}>{{flag}}</p>
+        </div>
+      </form>
+
+      <aside class="cta" aria-labelledby="cta-calc">
+        <h2 id="cta-calc">See this for every home you save in ViewPal</h2>
+        <p>
+          Save homes from any property site and ViewPal shows the stamp duty and monthly cost on each one, using your
+          own deposit and mortgage rate. Compare your shortlist on what it really costs, not just the asking price.
+        </p>
+        <a class="button" href="/?ref=cost-calculator">Try ViewPal free</a>
+        <p class="small">Free for buyers. Works in your browser; the iPhone app is coming soon.</p>
+      </aside>
+
+      <section class="card" aria-labelledby="h-costs">
+        <h2 id="h-costs">What each cost is</h2>
+        <dl class="costs">
+          <dt>Stamp duty (SDLT)</dt>
+          <dd>
+            A tax on buying a home in England or Northern Ireland, paid by your solicitor within 14 days of
+            completion. It's charged in bands, like income tax: each rate applies only to the part of the price in
+            that band. Scotland (LBTT) and Wales (LTT) have their own taxes and rates.
+          </dd>
+          <dt>Deposit</dt>
+          <dd>
+            Your share of the price; the mortgage covers the rest. Most lenders want at least 5% to 10%, and the
+            best rates usually start at 25% to 40%. You pay 10% (or less, by agreement) when you exchange contracts
+            and the balance on completion.
+          </dd>
+          <dt>Solicitor or conveyancer</dt>
+          <dd>
+            Handles the legal work: checking the title, the searches, the contract and the money. Typically £1,200
+            to £2,500 including VAT, plus disbursements such as Land Registry fees. Leasehold flats and new-builds
+            cost more. Get a fixed quote that lists everything.
+          </dd>
+          <dt>Survey</dt>
+          <dd>
+            An independent check of the home's condition. A RICS Level 1 is around £400, a Level 2 (the most common)
+            £500 to £900, and a Level 3 building survey £700 to £1,500 or more for larger or older homes. The
+            lender's valuation is not a survey.
+          </dd>
+          <dt>Mortgage arrangement fee</dt>
+          <dd>
+            Charged by many lenders for the mortgage product, often £999 or so; some deals have no fee but a higher
+            rate. You can usually add it to the loan, but you then pay interest on it. Add a broker's fee if yours
+            charges one.
+          </dd>
+          <dt>Searches</dt>
+          <dd>
+            Your solicitor's checks with the council, the water company and environmental databases, for things like
+            planned roads, drainage and flood risk. Usually £250 to £450, and needed if you have a mortgage.
+          </dd>
+          <dt>Removals</dt>
+          <dd>
+            From a few hundred pounds for a van to £1,500 or more for a full packing service in a larger home. Prices
+            rise on Fridays and at month end, when most completions happen.
+          </dd>
+        </dl>
+        <p class="muted small">
+          Not included: buildings insurance (needed from exchange), any leasehold management pack fees, Land
+          Registry fees if your solicitor lists them separately, furniture, and the first months of bills.
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="h-rates">
+        <h2 id="h-rates">Stamp duty rates in England</h2>
+        <p>These are the residential rates from {{RATES_FROM}}, for a buyer who will own only this home.</p>
+        <table class="rates">
+          <caption>Standard rates</caption>
+          <thead><tr><th scope="col">Part of the price</th><th scope="col">Rate</th></tr></thead>
+          <tbody>{{rates:standard}}</tbody>
+        </table>
+
+        <h3>First-time buyer relief</h3>
+        <p>
+          If you and everyone buying with you have never owned a home, in the UK or abroad, you pay nothing on the
+          first {{ftb:nilBand}} and 5% on the rest up to {{ftb:max}}. Above {{ftb:max}} there is no relief at all:
+          you pay the standard rates on the whole price. That cliff edge matters: a first-time buyer pays
+          {{sd:500000:ftb}} on a {{gbp:500000}} home but {{sd:510000:ftb}} on one at {{gbp:510000}}.
+        </p>
+        <table class="rates">
+          <caption>First-time buyer rates (price {{ftb:max}} or less)</caption>
+          <thead><tr><th scope="col">Part of the price</th><th scope="col">Rate</th></tr></thead>
+          <tbody>{{rates:firstTime}}</tbody>
+        </table>
+
+        <h3>Additional homes</h3>
+        <p>
+          If you'll own more than one home after buying, such as a second home or a buy-to-let, you pay 5% on top of
+          every band. It doesn't apply if you're replacing your main home (selling the old one within three years
+          counts), or to homes under £40,000. Non-UK residents pay a further 2%, which this calculator doesn't
+          include.
+        </p>
+        <table class="rates">
+          <caption>Higher rates for additional homes</caption>
+          <thead><tr><th scope="col">Part of the price</th><th scope="col">Rate</th></tr></thead>
+          <tbody>{{rates:additional}}</tbody>
+        </table>
+
+        <h3>Worked examples</h3>
+        <ul class="worked">
+          <li>
+            <strong>{{gbp:450000}}, first-time buyer:</strong> nothing on the first {{ftb:nilBand}}, then 5% of
+            {{gbp:150000}}. Stamp duty <strong>{{sd:450000:ftb}}</strong>.
+          </li>
+          <li>
+            <strong>{{gbp:450000}}, not a first-time buyer:</strong> 2% of {{gbp:125000}} plus 5% of
+            {{gbp:200000}}. Stamp duty <strong>{{sd:450000}}</strong>.
+          </li>
+          <li>
+            <strong>{{gbp:600000}}, first-time buyer:</strong> over {{ftb:max}}, so no relief: standard rates apply.
+            Stamp duty <strong>{{sd:600000:ftb}}</strong>.
+          </li>
+          <li>
+            <strong>{{gbp:450000}}, additional home:</strong> the standard {{sd:450000}} plus 5% of the whole price.
+            Stamp duty <strong>{{sd:450000:additional}}</strong>.
+          </li>
+        </ul>
+        <p class="muted small">
+          Rates can change at a Budget. Check the current rates on
+          <a href="https://www.gov.uk/stamp-duty-land-tax/residential-property-rates">gov.uk</a> or use HMRC's
+          own calculator before you exchange. This page is an estimate, not financial or tax advice.
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="h-monthly">
+        <h2 id="h-monthly">How the monthly payment is worked out</h2>
+        <p>
+          This is a standard repayment mortgage: the same payment every month, which pays off the interest and the
+          loan by the end of the term. A longer term lowers the monthly payment but costs more interest overall.
+          When a fixed rate ends you'll move to a new rate, so it's worth checking the payment at a rate 1% or 2%
+          higher too. Interest-only mortgages, help-to-buy loans and shared ownership aren't covered here.
+        </p>
+        <p>
+          Viewing homes soon? Our <a href="/house-viewing-checklist">house viewing checklist</a> covers what to check
+          and what to ask the agent.
+        </p>
+      </section>
+    </main>
+
+    <!--guide-foot-->
+    <script type="module" src="/src/public-pages/calculator.js"></script>
+  </body>
+</html>

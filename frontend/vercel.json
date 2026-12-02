@@ -6,6 +6,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/house-viewing-checklist", "destination": "/house-viewing-checklist/index.html" },
+    { "source": "/cost-of-buying-calculator", "destination": "/cost-of-buying-calculator/index.html" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

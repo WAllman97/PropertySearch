@@ -120,6 +120,21 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 2 Dec: Public guide pages for search (organic buyer growth)
+- **`/house-viewing-checklist`:** a printable viewing checklist (about 1,800 words, 10 sections, a "why" line on every check), ticks remembered on the device, a "Print / save as PDF" button and a print stylesheet that fits 2 sides of A4. Calls to action halfway and at the end go to `/?ref=checklist`.
+- **`/cost-of-buying-calculator`:** price, first-time buyer, additional home, deposit, rate and term → stamp duty, deposit, solicitor, survey, mortgage fee, searches, removals (all fees editable), total cash needed and the monthly payment. Below it: what each cost is, the SDLT rate tables, first-time buyer relief and worked examples. Call to action `/?ref=cost-calculator`.
+- **How they're built:** plain HTML pages (no React, about 8 kB of CSS and 1–3 kB of JS each), built as extra Vite entries to `dist/<page>/index.html`. `vite.config.js` (`publicPages`) adds the shared header/footer and fills the calculator's figures and rate tables at build time, so the HTML Google gets has the full content and a worked £450,000 example even without JS. `frontend/vercel.json` rewrites `/<page>` to those files before the SPA catch-all (the dev and preview servers do the same). Each page has its own title, description, canonical, Open Graph/Twitter tags and share image (`public/og/`, made by `node scripts/make-og.mjs`).
+- **Stamp duty is shared:** the rates and maths moved from `TotalCost.jsx` to `src/utils/homeCosts.js`, used by the app, the calculator and the build. Added the 5% additional-home surcharge (not used by the app yet). Rates checked on gov.uk on 2 Dec 2026: still the 1 April 2025 bands. Hand-checked: £450k first-time buyer £7,500; £450k standard £12,500; £600k first-time buyer £20,000 (no relief over £500k); £450k additional home £35,000.
+- **SEO plumbing:** `public/robots.txt` (blocks the private routes) and `public/sitemap.xml` (home, `/agents`, the two guides). Linked from the buyer sign-up / log-in screen (website only, not in the phone app) and the `/agents` footer.
+- **New public page later?** Add it to `PUBLIC_PAGES` in `vite.config.js`, a rewrite in `frontend/vercel.json`, and `public/sitemap.xml`.
+- **After deploy (Will):**
+  1. Open https://viewpal.app/house-viewing-checklist and https://viewpal.app/cost-of-buying-calculator and check they load (not the app's sign-in screen).
+  2. Google Search Console: add the property for `viewpal.app` (DNS check) if it isn't there yet, then Sitemaps → submit `https://viewpal.app/sitemap.xml`.
+  3. URL inspection → Request indexing for both URLs.
+  4. Check the share card by pasting a link into WhatsApp or LinkedIn's Post Inspector.
+  5. When the App Store listing is live, point the calls to action at it (they say "the iPhone app is coming soon" for now).
+- **Not done:** the `?ref=` value isn't recorded anywhere yet (there's no analytics); the home page (`index.html`) still has the plain "ViewPal" title and no description.
+
 ### 2 Dec: Buyer demand by district (migration 049), for selling to agents
 - **`/admin` → Buyer demand by district:** every district with active buyers (30-day rule, as in 045), busiest first, with how many could proceed, how many share their position, ready and sharing, and proof uploaded. Also shows how many active buyers have a saved search, since only those count in a district.
 - **`/agents` → "Buyers searching your area":** public, before sign-up. It shows the overall active-buyer total, the busiest districts and a district lookup. Numbers appear only with 5+ buyers behind them ("fewer than 5 so far" otherwise), and the share ready to proceed only with 5+ sharing. The section hides itself if the numbers can't load (e.g. before 049 is run).
