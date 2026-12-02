@@ -1953,6 +1953,67 @@ button.link-button:hover {
   }
 }
 
+/* Setup panel and first-run welcome (GettingStarted.jsx) */
+.modal-card.setup-panel {
+  width: min(760px, 100%);
+}
+
+.modal-card.welcome-tour {
+  width: min(460px, 100%);
+  text-align: center;
+  padding: 2rem 1.6rem 1.4rem;
+}
+
+.welcome-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.welcome-tour h2 {
+  margin: 0 0 10px;
+}
+
+.welcome-text {
+  margin: 0 auto 20px;
+  max-width: 360px;
+  color: var(--muted);
+  min-height: 4.5em;
+}
+
+.welcome-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.welcome-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.welcome-dots span.on {
+  background: var(--primary);
+}
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.welcome-actions > div {
+  display: flex;
+  gap: 8px;
+}
+
 .empty-state {
   text-align: center;
   padding: 28px 12px;
