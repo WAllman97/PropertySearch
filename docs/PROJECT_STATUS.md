@@ -120,12 +120,17 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 2 Dec: Questions for the agent and more must-have ideas (migration 052)
+- **Decided:** the full 59-item viewing checklist stays on the website. The app's viewing screen stays must-haves plus notes, with the useful parts of the checklist added as options rather than by default.
+- **Questions for the agent** (`AgentQuestions.jsx`): a folded "Questions for the agent ▸" line under each home's must-haves and notes (Calendar viewing, Watchlist home, viewing-day card). It opens to 9 short boxes: chain, why selling, time on the market, offers so far, council tax band, EPC, freehold/leasehold, and for flats lease left and service charge/ground rent. Saves as you type to `property_notes.agent_answers`. It starts open on a home that already has answers. **Compare** shows a "From the agent" group with the answered questions side by side.
+- **Must-have suggestions:** Settings → Your must-haves keeps its 10 Quick add ideas and now has "More suggestions" with 12 on-the-spot checks taken from the viewing checklist (full fibre, no damp, boiler under 10 years, water pressure...).
+- **To do:** run `052_agent_answers.sql` in the Supabase SQL editor. Before it's run the questions don't show; everything else works as before.
+
 ### 2 Dec: Full upfront costs on each home (migration 051)
 - **Each home's cost breakdown** (Watchlist, Compare) now lists solicitor, survey, mortgage fee (not for cash buyers), searches and removals under stamp duty, ending in **Total cash needed**. It used to stop at deposit plus stamp duty. The headline line ("≈ £2,251/month · £7,500 stamp duty") is unchanged.
 - **Settings → Buying position → For cost estimates** has a box for each fee. Blank means the typical figure, shown as the placeholder (solicitor £1,800, survey £600, mortgage fee £999, searches £350, removals £900); put in a real quote when there is one. Stored in `buyer_positions.buying_costs`, private to the household.
 - **Same sums as the public calculator:** `estimateCost` moved from `TotalCost.jsx` into `src/utils/homeCosts.js` and adds up through `costOfBuying`, so a home in the app and `/cost-of-buying-calculator` give the same total for the same inputs.
 - **To do:** run `051_buying_costs.sql` in the Supabase SQL editor. Before it's run the app uses the typical figures and Settings saves everything except the fee boxes (it says so).
-- **Next (suggested):** the full viewing checklist in each home's viewing notes, next to the must-haves.
 
 ### 2 Dec: Public guide pages for search (organic buyer growth)
 - **`/house-viewing-checklist`:** a printable viewing checklist (about 1,800 words, 10 sections, a "why" line on every check), ticks remembered on the device, a "Print / save as PDF" button and a print stylesheet that fits 2 sides of A4. Calls to action halfway and at the end go to `/?ref=checklist`.

@@ -3370,6 +3370,67 @@ button.link-button:hover {
   margin-top: 6px;
 }
 
+/* "Questions for the agent" (AgentQuestions.jsx): folded away by default. */
+.agent-questions {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.agent-questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+  list-style: none;
+}
+
+.agent-questions summary::-webkit-details-marker {
+  display: none;
+}
+
+.agent-questions summary > span {
+  white-space: nowrap;
+}
+
+.agent-questions summary > span:first-child::after {
+  content: " ▸";
+  color: var(--muted);
+}
+
+.agent-questions[open] summary > span:first-child::after {
+  content: " ▾";
+}
+
+.agent-questions > p {
+  margin: 0 12px 8px;
+}
+
+.agent-questions-list {
+  display: grid;
+  /* Two columns only when the card itself is wide enough. */
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+
+.agent-questions-list label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.agent-questions-list input {
+  font-weight: 400;
+}
+
 .must-have-chip {
   display: inline-block;
   padding: 3px 10px;

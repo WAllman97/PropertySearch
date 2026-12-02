@@ -2,6 +2,7 @@ import CommuteSummary from "./CommuteSummary";
 import TotalCost from "./TotalCost";
 import { stageLabel } from "./StagePicker";
 import { checklistSummary } from "./MustHaves";
+import { AGENT_QUESTIONS } from "./AgentQuestions";
 
 // Two or three saved homes side by side, to settle "which one?". Read-only:
 // changes are made on each home's own page (tap its photo). A real table, so
@@ -39,8 +40,11 @@ function Tick({ answer }) {
   );
 }
 
-function CompareHomes({ homes, mustHaves, checklists, offers, position, onBack, onOpen }) {
+function CompareHomes({ homes, mustHaves, checklists, agentAnswers = {}, offers, position, onBack, onOpen }) {
   const items = mustHaves || [];
+  // Only the agent questions answered for at least one of these homes.
+  const answerFor = (home, key) => String((agentAnswers[home.id] || {})[key] || "").trim();
+  const questions = AGENT_QUESTIONS.filter(({ key }) => homes.some((home) => answerFor(home, key)));
   // The best of each number gets a gentle highlight.
   const best = (values, pick) => {
     const real = values.filter((v) => v != null && !Number.isNaN(v));
@@ -127,6 +131,25 @@ function CompareHomes({ homes, mustHaves, checklists, offers, position, onBack, 
                       <td key={home.id}>
                         <Tick answer={(checklists[home.id] || {})[item.id]} />
                       </td>
+                    ))}
+                  </tr>
+                ))}
+              </>
+            )}
+
+            {questions.length > 0 && (
+              <>
+                <tr className="compare-group">
+                  <th scope="row">From the agent</th>
+                  {homes.map((home) => (
+                    <td key={home.id} />
+                  ))}
+                </tr>
+                {questions.map(({ key, label }) => (
+                  <tr key={key} className="compare-must-have">
+                    <th scope="row">{label.replace(/^Flats: (.)/, (_, first) => first.toUpperCase())}</th>
+                    {homes.map((home) => (
+                      <td key={home.id}>{answerFor(home, key) || "–"}</td>
                     ))}
                   </tr>
                 ))}
