@@ -5,6 +5,7 @@ import AuthForm from "../components/AuthForm";
 import SetupCalls from "../components/AdminSetupCalls";
 import MonthlyReports from "../components/AdminMonthlyReports";
 import NetworkHealth from "../components/AdminNetworkHealth";
+import BuyerDemand from "../components/AdminBuyerDemand";
 import SchedulerStatus from "../components/AdminScheduler";
 import FeatureSwitches from "../components/AdminFeatures";
 import "./AdminPage.css";
@@ -325,6 +326,7 @@ function Dashboard({ data, onReload }) {
       </section>
 
       <NetworkHealth />
+      <BuyerDemand />
 
       <section className="card">
         <h2>Health</h2>

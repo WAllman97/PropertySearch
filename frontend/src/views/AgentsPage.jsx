@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { apiUrl } from "../lib/platform";
 import "./AgentPortal.css";
 
 // Public page for estate agents: /agents. What they get, how it works, and
@@ -53,6 +55,117 @@ const FAQS = [
   ],
 ];
 
+// "Buyers searching your area": public totals from /api/lookup (action
+// "demand", migration 049). A district shows a number only with 5+ buyers.
+async function fetchDemand(district) {
+  const response = await fetch(apiUrl("/api/lookup"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "demand", district: district || undefined }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || "Buyer numbers aren't available right now.");
+  return body;
+}
+
+function BuyerDemandLookup() {
+  const [overview, setOverview] = useState(undefined);
+  const [district, setDistrict] = useState("");
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // undefined: loading; null: unavailable (e.g. before migration 049), so
+  // the section stays hidden rather than showing an error to agents.
+  useEffect(() => {
+    fetchDemand().then(setOverview).catch(() => setOverview(null));
+  }, []);
+
+  async function lookUp(event) {
+    event.preventDefault();
+    const d = district.toUpperCase().replace(/\s/g, "");
+    if (!/^[A-Z]{1,2}[0-9][0-9A-Z]?$/.test(d)) {
+      setError("Enter a postcode district, like SW18.");
+      setResult(null);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      setResult(await fetchDemand(d));
+    } catch (e) {
+      setError(e.message);
+      setResult(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!overview) return null;
+
+  return (
+    <section className="card agents-demand">
+      <h2>Buyers searching your area</h2>
+      <p>
+        {overview.total
+          ? `${overview.total} active buyers are house-hunting on ViewPal right now. `
+          : ""}
+        Enter your branch's postcode district to see how many are looking there.
+      </p>
+      <form className="agents-demand-form" onSubmit={lookUp}>
+        <label className="visually-hidden" htmlFor="demand-district">
+          Postcode district
+        </label>
+        <input
+          id="demand-district"
+          value={district}
+          onChange={(e) => setDistrict(e.target.value)}
+          placeholder="e.g. SW18"
+          maxLength={8}
+          autoComplete="postal-code"
+        />
+        <button type="submit" className="primary-button" disabled={busy}>
+          {busy ? "Checking…" : "Check"}
+        </button>
+      </form>
+      {error && <p className="booking-error">{error}</p>}
+      {result && (
+        <p className="agents-demand-result" role="status">
+          {result.buyers ? (
+            <>
+              <strong>{result.buyers} active buyers</strong> are searching {result.district}
+              {result.ready_pct != null && <>, and {result.ready_pct}% of those sharing their position are ready to proceed</>}
+              .
+            </>
+          ) : (
+            <>
+              Fewer than {result.min_n} buyers are searching {result.district} so far. Join now and
+              you're the first agent they'll see there.
+            </>
+          )}
+        </p>
+      )}
+      {overview.top?.length > 0 && (
+        <>
+          <h3>Busiest districts</h3>
+          <ul className="agents-demand-top">
+            {overview.top.map((t) => (
+              <li key={t.district}>
+                <span>{t.district}</span>
+                <strong>{t.buyers} buyers</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="muted">
+        Active in the last 30 days, with a search covering the district. Totals only: no buyer is
+        ever identified.
+      </p>
+    </section>
+  );
+}
+
 function AgentsPage() {
   const mailto = CONTACT_EMAIL
     ? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
@@ -81,6 +194,8 @@ function AgentsPage() {
           </a>
         </div>
       </header>
+
+      <BuyerDemandLookup />
 
       <section className="agents-benefits">
         {BENEFITS.map((b) => (

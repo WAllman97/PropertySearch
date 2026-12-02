@@ -2096,3 +2096,35 @@ button.link-button.agent-sheet-cancel {
   width: auto;
   flex: none;
 }
+
+/* /agents → Buyers searching your area (migration 049) */
+.agents-demand-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.agents-demand-form input {
+  flex: 1 1 140px;
+  max-width: 220px;
+  text-transform: uppercase;
+}
+.agents-demand-result {
+  font-size: 1.05rem;
+}
+.agents-demand-top {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.agents-demand-top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-muted, rgba(0, 0, 0, 0.04));
+}

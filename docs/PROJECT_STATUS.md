@@ -120,6 +120,12 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 2 Dec: Buyer demand by district (migration 049), for selling to agents
+- **`/admin` → Buyer demand by district:** every district with active buyers (30-day rule, as in 045), busiest first, with how many could proceed, how many share their position, ready and sharing, and proof uploaded. Also shows how many active buyers have a saved search, since only those count in a district.
+- **`/agents` → "Buyers searching your area":** public, before sign-up. It shows the overall active-buyer total, the busiest districts and a district lookup. Numbers appear only with 5+ buyers behind them ("fewer than 5 so far" otherwise), and the share ready to proceed only with 5+ sharing. The section hides itself if the numbers can't load (e.g. before 049 is run).
+- **API:** `/api/lookup` action `demand`, no login, 30 lookups per address per hour; it calls `public_buyer_demand()` with the service role (no browser access).
+- **To do:** run `049_demand_by_district.sql` in the Supabase SQL editor.
+
 ### 2 Dec: Agent meeting features (migration 048), switched on for everyone
 - Valuation leads and vendor feedback extras are built for the 4 Dec meeting.
   See docs/AGENT_VALUE_FEATURES.md.
