@@ -79,6 +79,11 @@ export function formatOutputs(result) {
   const out = {};
   for (const key of OUTPUT_KEYS) out[key] = pounds(result[key]);
   out.monthly = result.loan ? `${pounds(result.monthly)} a month` : "£0";
+  // For the folded "Other costs" line and the phone's bottom bar.
+  out.otherCosts = pounds(
+    result.solicitor + result.survey + result.arrangement + result.searches + result.removals
+  );
+  out.monthlyShort = result.loan ? `${pounds(result.monthly)}/mo` : "£0";
   return out;
 }
 

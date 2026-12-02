@@ -75,6 +75,17 @@ for (const input of moneyInputs) {
   });
 }
 
+// Phones: show the bottom bar with the totals while the breakdown is still
+// further down the page (the CSS only draws it on narrow screens).
+const bar = document.getElementById("result-bar");
+const results = document.getElementById("results");
+if (bar && results && "IntersectionObserver" in window) {
+  document.body.classList.add("has-result-bar");
+  new IntersectionObserver(([entry]) => {
+    bar.hidden = entry.isIntersecting || entry.boundingClientRect.top < 0;
+  }).observe(results);
+}
+
 form.addEventListener("input", update);
 form.addEventListener("change", update);
 form.addEventListener("submit", (event) => event.preventDefault());

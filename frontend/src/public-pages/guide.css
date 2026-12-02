@@ -682,6 +682,168 @@ fieldset {
   display: none;
 }
 
+/* "Other costs": folded into one line with its total. */
+.more-costs {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  margin: 4px 0 14px;
+}
+
+.more-costs summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 40px 12px 14px;
+  position: relative;
+}
+
+.more-costs summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-costs summary::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 19px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--primary);
+  border-bottom: 2px solid var(--primary);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.more-costs[open] summary::after {
+  transform: rotate(-135deg);
+  top: 23px;
+}
+
+.more-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.more-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.more-costs .hint {
+  display: block;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.more-costs .two {
+  padding: 0 14px 2px;
+}
+
+/* Phones: the totals stay in view at the bottom while you fill in the form. */
+.result-bar {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .result-bar:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 -6px 20px rgba(31, 41, 55, 0.18);
+  }
+
+  .result-bar div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .result-bar span {
+    font-size: 12px;
+    color: #d9e4de;
+    font-weight: 700;
+  }
+
+  .result-bar strong {
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-bar a {
+    margin-left: auto;
+    color: #fff;
+    font-size: 14px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 999px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .results {
+    position: static;
+    scroll-margin-top: 12px;
+  }
+
+  /* Room for the bar under the last thing on the page. */
+  body.has-result-bar {
+    padding-bottom: 76px;
+  }
+}
+
+@media (max-width: 600px) {
+  .calc {
+    gap: 0;
+  }
+
+  .calc .card {
+    margin: 12px -6px;
+    padding: 18px 14px 6px;
+  }
+
+  .calc h2 {
+    font-size: 21px;
+  }
+
+  /* The price matters most: make it the biggest box. */
+  #price {
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  .choice label {
+    padding: 8px 10px;
+  }
+
+  .results table {
+    font-size: 15.5px;
+  }
+
+  .results tr.total th,
+  .results tr.total td {
+    font-size: 18px;
+  }
+
+  .monthly strong {
+    font-size: 24px;
+  }
+
+  .rates {
+    font-size: 15px;
+  }
+}
+
 .rates {
   width: 100%;
   border-collapse: collapse;

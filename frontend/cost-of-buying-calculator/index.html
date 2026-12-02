@@ -105,29 +105,34 @@
             </div>
           </div>
 
-          <h3>Other costs (typical figures, change them)</h3>
-          <div class="two">
-            <div class="field">
-              <label for="solicitor">Solicitor</label>
-              <div class="money"><span aria-hidden="true">£</span><input id="solicitor" name="solicitor" inputmode="numeric" autocomplete="off" value="{{in:solicitor}}" /></div>
+          <details class="more-costs">
+            <summary>
+              <span class="more-title">Other costs <span class="more-total" data-out="otherCosts">{{out:otherCosts}}</span></span>
+              <span class="hint">Solicitor, survey, mortgage fee, searches and removals. Typical figures: tap to change them.</span>
+            </summary>
+            <div class="two">
+              <div class="field">
+                <label for="solicitor">Solicitor</label>
+                <div class="money"><span aria-hidden="true">£</span><input id="solicitor" name="solicitor" inputmode="numeric" autocomplete="off" value="{{in:solicitor}}" /></div>
+              </div>
+              <div class="field">
+                <label for="survey">Survey</label>
+                <div class="money"><span aria-hidden="true">£</span><input id="survey" name="survey" inputmode="numeric" autocomplete="off" value="{{in:survey}}" /></div>
+              </div>
+              <div class="field">
+                <label for="arrangement">Mortgage fee</label>
+                <div class="money"><span aria-hidden="true">£</span><input id="arrangement" name="arrangement" inputmode="numeric" autocomplete="off" value="{{in:arrangement}}" /></div>
+              </div>
+              <div class="field">
+                <label for="searches">Searches</label>
+                <div class="money"><span aria-hidden="true">£</span><input id="searches" name="searches" inputmode="numeric" autocomplete="off" value="{{in:searches}}" /></div>
+              </div>
+              <div class="field">
+                <label for="removals">Removals</label>
+                <div class="money"><span aria-hidden="true">£</span><input id="removals" name="removals" inputmode="numeric" autocomplete="off" value="{{in:removals}}" /></div>
+              </div>
             </div>
-            <div class="field">
-              <label for="survey">Survey</label>
-              <div class="money"><span aria-hidden="true">£</span><input id="survey" name="survey" inputmode="numeric" autocomplete="off" value="{{in:survey}}" /></div>
-            </div>
-            <div class="field">
-              <label for="arrangement">Mortgage fee</label>
-              <div class="money"><span aria-hidden="true">£</span><input id="arrangement" name="arrangement" inputmode="numeric" autocomplete="off" value="{{in:arrangement}}" /></div>
-            </div>
-            <div class="field">
-              <label for="searches">Searches</label>
-              <div class="money"><span aria-hidden="true">£</span><input id="searches" name="searches" inputmode="numeric" autocomplete="off" value="{{in:searches}}" /></div>
-            </div>
-            <div class="field">
-              <label for="removals">Removals</label>
-              <div class="money"><span aria-hidden="true">£</span><input id="removals" name="removals" inputmode="numeric" autocomplete="off" value="{{in:removals}}" /></div>
-            </div>
-          </div>
+          </details>
           <noscript>
             <p class="flag">
               The figures shown are an example for a {{out:price}} home bought by a first-time buyer. Turn on
@@ -136,7 +141,7 @@
           </noscript>
         </div>
 
-        <div class="card results" aria-live="polite" aria-atomic="false">
+        <div class="card results" id="results" aria-live="polite" aria-atomic="false">
           <h2>What you'll need</h2>
           <p class="muted small" id="summary">{{summary}}</p>
           <table>
@@ -184,6 +189,18 @@
             <span class="small" id="loan-line">{{loanLine}}</span>
           </div>
           <p class="flag" id="flag" {{flagHidden}}>{{flag}}</p>
+        </div>
+
+        <div class="result-bar" id="result-bar" hidden>
+          <div>
+            <span>Cash needed</span>
+            <strong data-out="total">{{out:total}}</strong>
+          </div>
+          <div>
+            <span>Monthly</span>
+            <strong data-out="monthlyShort">{{out:monthlyShort}}</strong>
+          </div>
+          <a href="#results">Breakdown</a>
         </div>
       </form>
 
