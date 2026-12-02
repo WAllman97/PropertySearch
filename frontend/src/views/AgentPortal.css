@@ -1522,7 +1522,9 @@
   white-space: normal;
 }
 
-.feedback-tag.feedback-second_look {
+.feedback-tag.feedback-second_look,
+.feedback-tag.feedback-very_interested,
+.feedback-tag.feedback-likely_to_offer {
   background: var(--primary-soft);
   border-color: transparent;
   color: var(--primary);
@@ -2015,4 +2017,82 @@ button.link-button.agent-sheet-cancel {
 
 .agent-demand .small {
   font-size: 0.8rem;
+}
+
+/* Vendor feedback extras and valuation leads (migration 048) */
+.feedback-tag.feedback-likely_to_offer {
+  background: var(--primary);
+  color: white;
+}
+
+.agent-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.agent-feedback textarea.agent-copy-box {
+  width: 100%;
+  margin-top: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.agent-valuations .muted {
+  color: var(--muted);
+}
+
+.agent-valuations .small {
+  font-size: 0.85rem;
+}
+
+.agent-valuation-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.agent-valuation-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.agent-valuation-list li.new strong::after {
+  content: "New";
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--accent-soft);
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.agent-valuation-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agent-valuation-contact {
+  font-size: 14px;
+}
+
+@media (max-width: 560px) {
+  .agent-valuation-list li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.agent-valuation-list select {
+  width: auto;
+  flex: none;
 }

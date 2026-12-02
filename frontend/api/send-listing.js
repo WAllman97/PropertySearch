@@ -440,13 +440,15 @@ async function handleSellerReport(req, res) {
   if (bookingById.size) {
     const { data } = await supabaseAdmin
       .from("viewing_feedback")
-      .select("booking_id, viewing_at, answer, note")
+      .select("*")
       .in("booking_id", [...bookingById.keys()])
       .order("viewing_at");
     feedback = (data || []).map((f) => ({
       at: f.viewing_at,
       buyer: buyerLabel(bookingById.get(f.booking_id)),
       answer: f.answer,
+      // The buyer's view on price (migration 048; absent before it).
+      priceView: f.price_view || null,
       note: f.note || "",
     }));
   }

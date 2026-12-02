@@ -200,8 +200,8 @@ export default function BuyerDemand({ refreshKey }) {
           <h4>After viewings in {shown} (last 90 days)</h4>
           {data.feedback ? (
             <p>
-              Not for us {data.feedback.not_for_us} · Maybe {data.feedback.maybe} · Second look{" "}
-              {data.feedback.second_look}
+              Not for us {data.feedback.not_for_us} · Maybe {data.feedback.maybe} · Keen (second look,
+              very interested or likely to offer) {data.feedback.second_look}
             </p>
           ) : (
             <p className="muted small">

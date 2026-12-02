@@ -120,6 +120,14 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 2 Dec: Agent meeting features, switched off (migration 048)
+- Valuation leads and vendor feedback extras are built for the 4 Dec meeting.
+  See docs/AGENT_VALUE_FEATURES.md.
+- Both are off for everyone except admins, until switched on in /admin →
+  Features being tried out.
+- **Setup:** run `048_agent_meeting_features.sql`. Before it's run, the app
+  behaves exactly as before.
+
 ### 2 Dec: Jobs on time: Supabase starts the GitHub workflows (migration 047)
 - **Why:** GitHub's own timer ran scheduled workflows 8–21 hours late; viewing reminders ran once in 20 hours.
 - **How it works now:**

@@ -6,6 +6,9 @@ import LoadError from "../components/LoadError";
 import { setSearchStatus, statusSummary } from "../components/SearchStatus";
 import "./DashboardView.css";
 import { cleanAddress } from "../utils/listingText";
+import { ANSWERS_BASIC, ANSWERS_EXTRA, FEEDBACK_TEXT } from "../lib/feedback";
+import { useFeatures } from "../lib/features";
+import ValuationAsk from "../components/ValuationAsk";
 
 // The buyer's "what needs my attention" page: things to act on, what's coming
 // up this week, what changed on their homes, where the search stands, and
@@ -139,29 +142,38 @@ function feedbackKey(propertyId, at) {
   return `${propertyId}|${new Date(at).getTime()}`;
 }
 
-const ANSWERS = [
-  { value: "not_for_us", label: "Not for us" },
-  { value: "maybe", label: "Maybe" },
-  { value: "second_look", label: "Want a second look" },
+// The view on price (migration 048), as the buyer is asked it.
+const PRICE_CHOICES = [
+  { value: "below", label: "Asking too much" },
+  { value: "about_right", label: "About right" },
+  { value: "above", label: "Good value" },
 ];
 
-// "How was 12 Oak Road?" Not for us / Maybe / Want a second look: one tap
-// saves it (the agent sees it on their listing), then an optional note.
-function FeedbackAsk({ viewing, onDone }) {
+// "How was 12 Oak Road?" One tap saves it (the agent sees it on their
+// listing), then an optional note. With the vendor-feedback switch on
+// (migration 048): four answers, and the view on price alongside the note.
+export function FeedbackAsk({ viewing, onDone }) {
+  const features = useFeatures();
+  const extra = Boolean(features.feedback_extras);
+  const answers = (extra ? ANSWERS_EXTRA : ANSWERS_BASIC).map((value) => ({ value, label: FEEDBACK_TEXT[value] }));
   const [answer, setAnswer] = useState(null);
   const [note, setNote] = useState("");
+  const [priceView, setPriceView] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function save(value, text) {
+  async function save(value, text, price) {
     setBusy(true);
     setError("");
-    const { error: saveError } = await supabase.rpc("save_viewing_feedback", {
+    const args = {
       p_property: viewing.properties.id,
       p_viewing_at: viewing.viewing_datetime,
       p_answer: value,
       p_note: text || null,
-    });
+    };
+    // The five-argument version only exists from migration 048.
+    if (extra) args.p_price_view = price || null;
+    const { error: saveError } = await supabase.rpc("save_viewing_feedback", args);
     setBusy(false);
     if (saveError) {
       console.error("Could not save viewing feedback:", saveError);
@@ -178,7 +190,7 @@ function FeedbackAsk({ viewing, onDone }) {
         <span>How was {place(viewing.properties)}?</span>
         {answer === null ? (
           <div className="feedback-answers" role="group" aria-label="How was the viewing?">
-            {ANSWERS.map((a) => (
+            {answers.map((a) => (
               <button
                 key={a.value}
                 type="button"
@@ -197,12 +209,28 @@ function FeedbackAsk({ viewing, onDone }) {
             className="feedback-note"
             onSubmit={async (event) => {
               event.preventDefault();
-              if (!note.trim() || (await save(answer, note.trim()))) onDone();
+              if ((!note.trim() && !priceView) || (await save(answer, note.trim(), priceView))) onDone();
             }}
           >
             <span className="muted">
-              Saved: {ANSWERS.find((a) => a.value === answer).label}. Anything to remember?
+              Saved: {FEEDBACK_TEXT[answer]}. {extra ? "And the price?" : "Anything to remember?"}
             </span>
+            {extra && (
+              <div className="feedback-answers" role="group" aria-label="What did you think of the price?">
+                {PRICE_CHOICES.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    className={priceView === c.value ? "primary-button" : "secondary-button"}
+                    aria-pressed={priceView === c.value}
+                    disabled={busy}
+                    onClick={() => setPriceView(priceView === c.value ? null : c.value)}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <input
               maxLength={140}
               placeholder="Optional, e.g. small garden"
@@ -211,7 +239,7 @@ function FeedbackAsk({ viewing, onDone }) {
               aria-label="Optional note"
             />
             <button type="submit" className="secondary-button" disabled={busy}>
-              {note.trim() ? "Save" : "Done"}
+              {note.trim() || priceView ? "Save" : "Done"}
             </button>
           </form>
         )}
@@ -488,6 +516,10 @@ function DashboardView({ onNavigate }) {
           )}
         </section>
       )}
+      {/* Free valuation from agents they deal with (migration 048): only for
+          buyers who need to sell, once per agent, when switched on. */}
+      <ValuationAsk source="booking" />
+
       <Section title="Needs you">
         {undo && (
           <p className="dash-undo" role="status">

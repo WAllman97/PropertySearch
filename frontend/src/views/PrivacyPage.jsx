@@ -117,6 +117,12 @@ function PrivacyPage() {
             buyers or answers are behind them.
           </li>
           <li>
+            If you ask an agent for a free valuation of the home you're selling, we share your name,
+            email, phone number and the area of that home with that agent's branch so they can contact
+            you. We keep a record of when you agreed. You can withdraw it in Settings, and the agent
+            then no longer sees it.
+          </li>
+          <li>
             To show your buying position to agents whose homes you book a viewing for or report
             an accepted offer on, if you leave sharing switched on. It's marked as your own
             declaration, and those agents can open any proof document you've uploaded. You can

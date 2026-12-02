@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./AgentPortal.css";
 import { apiUrl } from "../lib/platform";
+import { FEEDBACK_ORDER, FEEDBACK_TEXT, PRICE_VIEW_SHORT, PRICE_VIEW_TEXT } from "../lib/feedback";
 
 // /report/<token>: the vendor's view of how their home is doing, from a
 // private link their agent sends them. No login: the link is the key
@@ -29,11 +30,6 @@ const STATUS = {
   under_offer: "Under offer",
   sold_stc: "Sold STC",
   off_market: "Off market",
-};
-const FEEDBACK_TEXT = {
-  not_for_us: "Not for us",
-  maybe: "Maybe",
-  second_look: "Want a second look",
 };
 
 function SellerReportPage({ token }) {
@@ -69,8 +65,12 @@ function SellerReportPage({ token }) {
 
   const done = report.viewings.filter((v) => v.done);
   const booked = report.viewings.filter((v) => !v.done);
-  const counts = Object.keys(FEEDBACK_TEXT)
+  const counts = FEEDBACK_ORDER
     .map((key) => ({ key, n: report.feedback.filter((f) => f.answer === key).length }))
+    .filter((c) => c.n);
+  // What buyers thought of the price (migration 048), if any said.
+  const priceCounts = ["below", "about_right", "above"]
+    .map((key) => ({ key, n: report.feedback.filter((f) => f.price_view === key).length }))
     .filter((c) => c.n);
 
   return (
@@ -134,12 +134,18 @@ function SellerReportPage({ token }) {
         {report.feedback.length ? (
           <>
             <p className="seller-report-sub">{counts.map((c) => `${c.n} ${FEEDBACK_TEXT[c.key]}`).join(" · ")}</p>
+            {priceCounts.length > 0 && (
+              <p className="seller-report-sub">
+                On the price: {priceCounts.map((c) => `${c.n} ${PRICE_VIEW_TEXT[c.key].toLowerCase()}`).join(" · ")}
+              </p>
+            )}
             <ul className="seller-report-list">
               {report.feedback.map((f, i) => (
                 <li key={i}>
                   <span>{day.format(new Date(f.at))}</span>
                   <span>
                     {f.buyer}: <strong>{FEEDBACK_TEXT[f.answer] || f.answer}</strong>
+                    {f.priceView ? ` · ${PRICE_VIEW_SHORT[f.priceView]}` : ""}
                     {f.note ? ` · "${f.note}"` : ""}
                   </span>
                 </li>
