@@ -117,6 +117,12 @@ function PrivacyPage() {
             buyers or answers are behind them.
           </li>
           <li>
+            To fill in an estate agent's work email when you ask for a viewing: we remember an
+            address once the agent has answered a viewing request sent to it, and offer it to other
+            buyers asking the same branch. This holds agents' work contact details, never buyers'.
+            Agents can stop this with the "Stop requests to this address" link in any request email.
+          </li>
+          <li>
             If you ask an agent for a free valuation of the home you're selling, we share your name,
             email, phone number and the area of that home with that agent's branch so they can contact
             you. We keep a record of when you agreed. You can withdraw it in Settings, and the agent

@@ -120,6 +120,45 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 4 Dec: Requests buyers send themselves (migration 054)
+- **Buyer:** with no agent email, the ready request has one main button, **Copy message and open Rightmove** (or Zoopla or OnTheMarket). It copies the message and opens the listing, so the buyer pastes it into the portal's "Email agent" box. Share and Copy stay as other options. Decided against ViewPal sending these by hand: too much manual work, and too easy to miss one.
+- **Tracking:** `viewing_requests.shared_via` / `shared_at` record how the buyer sent it (`mark_request_shared`).
+- **/admin → Requests buyers sent themselves:**
+  - the share of requests the buyer had to send, over 30 or 90 days or a year
+  - each agent, busiest first, starting with those still needing an email, with their homes, whether each request was sent and whether the agent answered
+  - **Save to directory** adds the agent's email (and phone), and it's pre-filled when an agent there has since answered a buyer. The next buyer asking that agent then gets the email filled in and never leaves the app.
+- **To do:** run 054 after 053.
+
+### 4 Dec: The agent running each home (migration 053)
+- **Why:** at the big chains each home is run by one negotiator, and there's no branch inbox. Homes listed on ViewPal already route bookings to the listing agent, matched by the portal's listing ID. Request emails were found by branch name only.
+- **Request form, now home first (`lookup_agent_contact_for_home`):**
+  1. the ViewPal agent who listed this exact home, even with no free times;
+  2. whoever answered a buyer's request for this exact listing (`listing_agent_contacts`, recorded by `/api/viewings` with the same rules as 051);
+  3. the branch, as before.
+- **/admin → Agent directory:** each branch shows "Negotiators who answered buyers", and Edit details fills in from them.
+- **To do:** run 053 after 052. Before it runs, the form uses the branch lookup.
+
+### 4 Dec: Agent directory for selling (migrations 052 and 052b)
+- **`agent_directory`:** estate agent branches in SW4, SW8, SW11, SW12, SW17 and SW18. Each has a published branch phone and a general email (clapham@…, sales@…, never named people), and the page each detail came from. They were researched from the agencies' own websites, not the portals. `052b_agent_directory_data.sql` loads them and is safe to re-run: it updates the researched details and never touches status or notes.
+- **/admin → Agent directory:**
+  - each branch's status (Not contacted → Contacted → Replied → Demo booked → On trial → Customer, or Not interested / Do not contact), notes and the last-contacted date
+  - whether it's on ViewPal, and how many buyer viewing requests went to it (a good opener)
+  - filter by district or status, search, add or delete a branch
+  - **Copy emails** and **Download CSV**
+- **PECR:** Copy emails leaves out customers, not interested, do not contact, and sole traders or partnerships (they need consent before marketing emails). Companies can be emailed, with an opt-out in every email.
+- **Viewing requests:** the directory is the third source in `lookup_agent_contact`, after ViewPal agents and answered addresses. It gives its phone number even when it has no email.
+- **To do:** run 052, then 052b. To add more districts later, research them the same way and add rows.
+
+### 4 Dec: Agent email filled in on viewing requests (migration 051)
+- **Why:** portals' link previews give only the agent's name, so buyers had to leave the app to find the agent's email before requesting a viewing.
+- **Shared address book:** the request form fills the email from the home's notes, then the household's other homes, then `lookup_agent_contact(name)`:
+  1. an agent on ViewPal at that agency and branch (matched on "Agency, Branch", never on agency alone), or
+  2. an address that has answered a ViewPal request for that agent name. `/api/viewings` records it (`record_agent_contact`, service role only) when the agent presses confirm, suggest or decline on the emailed link. A company address needs one household's request answered, a free-mail address two. It isn't recorded when it's the buyer's own, a household member's, or on the buyer's company domain. Only the portal's "Agency, Branch" name is used, not a first name the buyer typed.
+- Addresses that used "Stop requests to this address" are never offered. Buyers can't read the table; they get one address back for a name they ask about.
+- **Form:** "Filled in by ViewPal…" under the email. With no email: **Find their email** (a web search) and **Call** when a phone is known. Typing an agency name looks it up too.
+- **Privacy policy:** a line about it.
+- **To do:** run `051_agent_address_book.sql`. Before it runs, the form works as before.
+
 ### 2 Dec: Buyer demand by district (migration 049), for selling to agents
 - **`/admin` → Buyer demand by district:** every district with active buyers (30-day rule, as in 045), busiest first, with how many could proceed, how many share their position, ready and sharing, and proof uploaded. Also shows how many active buyers have a saved search, since only those count in a district.
 - **`/agents` → "Buyers searching your area":** public, before sign-up. It shows the overall active-buyer total, the busiest districts and a district lookup. Numbers appear only with 5+ buyers behind them ("fewer than 5 so far" otherwise), and the share ready to proceed only with 5+ sharing. The section hides itself if the numbers can't load (e.g. before 049 is run).

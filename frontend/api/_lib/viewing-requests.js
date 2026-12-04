@@ -413,6 +413,46 @@ export async function handleAcceptProposal(req, res) {
   return ok ? res.status(200).json({ success: true }) : res.status(409).json({ error: "This request has changed. Refresh and try again." });
 }
 
+// The agent answered a request we emailed: that address reaches them, so
+// other buyers' forms can fill it in (migration 051). Not when the buyer
+// typed their own (or their household's, or their company's) address.
+const domainOf = (email) => String(email || "").toLowerCase().split("@")[1] || "";
+export async function rememberAgentContact(request, memberEmails) {
+  const email = String(request.agent_email || "").toLowerCase();
+  if (!email) return;
+  const own = [request.buyer_email, ...(memberEmails || [])].map((e) => String(e || "").toLowerCase());
+  if (own.includes(email)) return;
+  if (own.some((e) => domainOf(e) === domainOf(email)) && !FREE_MAIL_RE.test(domainOf(email))) return;
+  try {
+    const { data: notes } = await supabaseAdmin
+      .from("property_notes").select("estate_agent").eq("property_id", request.property_id).maybeSingle();
+    // The portal's "Agency, Branch" for the home. What the buyer typed only
+    // if there's none and it looks like one: a first name alone ("Fiona")
+    // would fill this address in for anyone typing "Fiona".
+    const typed = String(request.agent_name || "").trim();
+    const name = String(notes?.estate_agent || "").trim() || (/[\s,]/.test(typed) ? typed : "");
+    // This exact home (migration 053): at the big chains, the negotiator who
+    // runs it. Other buyers asking about the same listing get them first.
+    const listingUrl = request.properties?.listing_url;
+    if (listingUrl) {
+      const { error } = await supabaseAdmin.rpc("record_listing_contact", {
+        p_listing_url: listingUrl,
+        p_email: email,
+        p_household: request.household_id,
+        p_name: name || null,
+      });
+      if (error) console.error("remember listing contact failed:", error.message);
+    }
+    if (!name) return;
+    await supabaseAdmin.rpc("record_agent_contact", { p_name: name, p_email: email, p_household: request.household_id });
+  } catch (err) {
+    // Before migration 051, or a blip: the answer itself still goes through.
+    console.error("remember agent contact failed:", err?.message || err);
+  }
+}
+const FREE_MAIL_RE =
+  /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|mac|aol|btinternet|btopenworld|sky|virginmedia|talktalk|protonmail|proton|gmx|mail|zoho)\./;
+
 // ---------------------------------------------------------------------------
 // Agent (token)
 
@@ -455,6 +495,8 @@ export async function handleRespondRequest(req, res) {
   const address = request.properties.address;
   const base = appBaseUrl(req);
   const { ids, emails } = await memberContacts(request.household_id);
+  // Before confirm() overwrites the home's agent name.
+  if (["confirm", "propose", "decline"].includes(body.choice)) await rememberAgentContact(request, emails);
 
   if (body.choice === "confirm") {
     const start = request.options[Number(body.option)];

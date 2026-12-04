@@ -3,7 +3,12 @@ import { supabase } from "../lib/supabaseClient";
 import { postAuthed } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { liveSiteUrl } from "../lib/platform";
-import { findAgentContact } from "../lib/agentContacts";
+import {
+  findAgentContact,
+  findAnyAgentContact,
+  lookupHomeAgentContact,
+  lookupSharedAgentContact,
+} from "../lib/agentContacts";
 
 // Ask the agent for a viewing when they aren't on ViewPal (migration
 // 023): pick up to three times, we email the agent a link to confirm one,
@@ -20,6 +25,15 @@ const whenFormatter = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 const when = (iso) => whenFormatter.format(new Date(iso));
+
+// "Rightmove" for a Rightmove link, and so on; "" if it's not a portal.
+function portalName(url) {
+  const u = String(url || "");
+  if (/rightmove\.co\.uk/i.test(u)) return "Rightmove";
+  if (/zoopla\.co\.uk/i.test(u)) return "Zoopla";
+  if (/onthemarket\.com/i.test(u)) return "OnTheMarket";
+  return "";
+}
 
 // "YYYY-MM-DDTHH:mm" for a datetime-local input, n days ahead at hh:00.
 function inputValue(daysAhead, hour) {
@@ -50,29 +64,51 @@ function RequestForm({ property, onSent, onCancel }) {
   // No agent email: the ready message for the buyer to send themselves.
   const [share, setShare] = useState(null); // { url, text, copied? }
 
-  // Fill in the agent from the home's notes.
+  // Where the email came from, when ViewPal filled it in, and the agent's
+  // phone if anyone has it.
+  const [found, setFound] = useState({ shared: null, phone: "", looked: false });
+
+  // Fill in the agent from the home's notes, then the household's other
+  // homes, then ViewPal's shared address book (migration 051).
   useEffect(() => {
     let live = true;
     supabase
       .from("property_notes")
-      .select("estate_agent, estate_agent_email")
+      .select("estate_agent, estate_agent_email, estate_agent_phone")
       .eq("property_id", property.id)
       .maybeSingle()
       .then(async ({ data }) => {
-        if (!live || !data) return;
-        // No email for this home yet: the same agent's from another home.
-        const known = !data.estate_agent_email && data.estate_agent ? await findAgentContact(data.estate_agent) : null;
+        if (!live) return;
+        const name = data?.estate_agent || "";
+        // The agent running this exact home first (053), then the branch.
+        const home = data?.estate_agent_email ? null : await lookupHomeAgentContact(property.id);
+        const known = home
+          ? { email: home.email, phone: data?.estate_agent_phone || home.phone, shared: home }
+          : name
+            ? await findAnyAgentContact(name, { email: data?.estate_agent_email, phone: data?.estate_agent_phone })
+            : { email: data?.estate_agent_email || "", phone: data?.estate_agent_phone || "", shared: null };
         if (!live) return;
         setForm((f) => ({
           ...f,
-          agentEmail: f.agentEmail || data.estate_agent_email || known?.email || "",
-          agentName: f.agentName || data.estate_agent || "",
+          agentEmail: f.agentEmail || known.email || "",
+          agentName: f.agentName || name,
         }));
+        setFound({ shared: known.shared, phone: known.phone || "", looked: true });
       });
     return () => {
       live = false;
     };
   }, [property.id]);
+
+  // Still no email: look the agent's name up once typed.
+  async function lookUpTyped() {
+    if (form.agentEmail.trim() || !form.agentName.trim()) return;
+    const shared = await lookupSharedAgentContact(form.agentName);
+    if (shared?.phone && !shared.email) setFound((s) => ({ ...s, phone: s.phone || shared.phone }));
+    if (!shared?.email) return;
+    setForm((f) => (f.agentEmail ? f : { ...f, agentEmail: shared.email }));
+    setFound((s) => ({ ...s, shared, phone: s.phone || shared.phone }));
+  }
 
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
   const setTime = (i) => (event) =>
@@ -118,16 +154,27 @@ function RequestForm({ property, onSent, onCancel }) {
       return;
     }
     if (result.shareText) {
-      setShare({ url: result.shareUrl, text: result.shareText });
+      setShare({ url: result.shareUrl, text: result.shareText, requestId: result.requestId });
       return;
     }
     onSent();
+  }
+
+  // How the buyer sent it themselves (migration 054), so /admin can see
+  // which agents we still need an email for. Never blocks the buyer.
+  function noteSent(via) {
+    if (!share?.requestId) return;
+    supabase.rpc("mark_request_shared", { p_request: share.requestId, p_via: via }).then(
+      () => {},
+      () => {}
+    );
   }
 
   async function shareIt() {
     try {
       if (navigator.share) {
         await navigator.share({ text: share.text });
+        noteSent("share");
         return;
       }
     } catch (err) {
@@ -140,33 +187,55 @@ function RequestForm({ property, onSent, onCancel }) {
     try {
       await navigator.clipboard.writeText(share.text);
       setShare({ ...share, copied: true });
+      noteSent("copy");
     } catch {
       setError("Couldn't copy. Press and hold the message to copy it.");
     }
   }
 
+  // One tap: copy the message and open the listing, ready to paste into the
+  // portal's "Email agent" form. The window opens in the same tap (a popup
+  // opened after waiting would be blocked); the copy finishes alongside it.
+  function copyAndOpen() {
+    navigator.clipboard?.writeText(share.text).then(
+      () => setShare((s) => ({ ...s, copied: true, opened: true })),
+      () => setShare((s) => ({ ...s, opened: true }))
+    );
+    noteSent("copy_open");
+    window.open(property.listing_url, "_blank", "noopener");
+  }
+
   // Sent without an email: hand it over to the buyer to send.
   if (share) {
+    const portal = portalName(property.listing_url);
     return (
       <div className="viewing-request-form viewing-request-share">
         <p>
-          <strong>Your request is ready. Send it to the agent:</strong> paste it into the listing's
-          "Email agent" form, or send it by WhatsApp or text. They confirm a time in one tap, and it
-          goes in your calendar.
+          <strong>Your request is ready.</strong>{" "}
+          {portal
+            ? `We don't have this agent's email yet. Tap below: we copy your message and open ${portal}, then paste it into the "Email agent" or "Request viewing" box.`
+            : "We don't have this agent's email yet. Send it by WhatsApp, text or email."}{" "}
+          The agent confirms a time in one tap, and it goes in your calendar.
         </p>
+        {portal && (
+          <button type="button" className="primary-button viewing-request-copy-open" onClick={copyAndOpen}>
+            Copy message and open {portal}
+          </button>
+        )}
+        {share.opened && (
+          <p className="viewing-request-found">
+            {share.copied ? "Copied. " : "Couldn't copy automatically: press and hold the message below to copy it. "}
+            Paste it into the agent's message box on {portal}, then come back here.
+          </p>
+        )}
         <textarea readOnly rows={6} value={share.text} onFocus={(e) => e.target.select()} />
         <div className="viewing-request-actions">
-          <button type="button" className="primary-button" onClick={shareIt}>
+          <button type="button" className={portal ? "secondary-button" : "primary-button"} onClick={shareIt}>
             Share
           </button>
           <button type="button" className="secondary-button" onClick={copyIt}>
             {share.copied ? "Copied" : "Copy message"}
           </button>
-          {property.listing_url && (
-            <a className="link-button" href={property.listing_url} target="_blank" rel="noreferrer">
-              Open the listing
-            </a>
-          )}
           <button type="button" className="link-button" onClick={onSent}>
             Done
           </button>
@@ -196,9 +265,42 @@ function RequestForm({ property, onSent, onCancel }) {
         </label>
         <label>
           Agent's name or agency
-          <input maxLength={100} value={form.agentName} onChange={set("agentName")} />
+          <input maxLength={100} value={form.agentName} onChange={set("agentName")} onBlur={lookUpTyped} />
         </label>
       </div>
+      {found.shared && form.agentEmail === found.shared.email && (
+        <p className="muted small viewing-request-found">
+          {found.shared.source === "listing_agent"
+            ? `Filled in by ViewPal: ${found.shared.label} listed this home on ViewPal.`
+            : found.shared.source === "listing_answered"
+              ? "Filled in by ViewPal: the agent who answered another buyer's request for this home."
+              : found.shared.source === "viewpal"
+            ? `Filled in by ViewPal: ${found.shared.label} is on ViewPal.`
+            : found.shared.source === "directory"
+              ? "Filled in by ViewPal: the branch's published email."
+              : "Filled in by ViewPal: this branch has answered viewing requests at this address."}
+        </p>
+      )}
+      {found.looked && !form.agentEmail.trim() && (
+        <div className="viewing-request-find">
+          <span className="muted small">No email for this agent yet.</span>
+          {form.agentName.trim() && (
+            <a
+              className="secondary-button"
+              href={`https://www.google.com/search?q=${encodeURIComponent(`${form.agentName} estate agent email`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Find their email
+            </a>
+          )}
+          {found.phone && (
+            <a className="secondary-button" href={`tel:${found.phone.replace(/\s+/g, "")}`}>
+              Call {found.phone}
+            </a>
+          )}
+        </div>
+      )}
       <fieldset className="viewing-request-times">
         <legend>Times that suit you (up to three)</legend>
         {form.times.map((t, i) => (
