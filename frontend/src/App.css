@@ -532,7 +532,7 @@ label {
 
 .property-detail-layout {
   display: grid;
-  grid-template-columns: minmax(240px, 420px) 1fr;
+  grid-template-columns: minmax(240px, 420px) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
 }
@@ -790,8 +790,10 @@ label {
     padding: 26px 16px 44px;
   }
 
+  /* minmax(0, ...) so a wide row inside (the viewing day strip) scrolls
+     instead of stretching the page and the photo past the screen. */
   .property-detail-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .form-row {
@@ -4265,6 +4267,14 @@ textarea {
   .property-detail-layout {
     gap: 14px;
   }
+
+  .property-detail-image {
+    max-height: 240px;
+  }
+}
+
+.property-detail-layout > * {
+  min-width: 0;
 }
 
 .property-detail-layout > div > h2:first-child {

@@ -169,6 +169,8 @@
 /* Buyer side: viewing times on property cards */
 
 .viewing-slots {
+  min-width: 0;
+  max-width: 100%;
   margin: 8px 0 12px;
   padding: 10px 12px;
   border: 1px solid #c4e3d0;
@@ -2164,6 +2166,10 @@ button.link-button.agent-sheet-cancel {
 
 /* Day strip: pick a day, then a time (booking and requests) */
 .day-strip {
+  /* Never widens its box: scrolls sideways within whatever width it gets. */
+  contain: inline-size;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   gap: 6px;
   overflow-x: auto;
