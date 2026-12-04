@@ -255,8 +255,7 @@ function AgentsPage() {
 
       <p className="muted agents-foot">
         <a href="/privacy">Privacy policy</a> · <a href="/support">Help</a> ·{" "}
-        <a href="/">For buyers</a> · <a href="/house-viewing-checklist">House viewing checklist</a> ·{" "}
-        <a href="/cost-of-buying-calculator">Cost of buying calculator</a>
+        <a href="/">For buyers</a>
       </p>
     </div>
   );

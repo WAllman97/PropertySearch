@@ -120,33 +120,44 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
-### 2 Dec: Questions for the agent and more must-have ideas (migration 052)
-- **Decided:** the full 59-item viewing checklist stays on the website. The app's viewing screen stays must-haves plus notes, with the useful parts of the checklist added as options rather than by default.
-- **Questions for the agent** (`AgentQuestions.jsx`): a folded "Questions for the agent ▸" line under each home's must-haves and notes (Calendar viewing, Watchlist home, viewing-day card). It opens to 9 short boxes: chain, why selling, time on the market, offers so far, council tax band, EPC, freehold/leasehold, and for flats lease left and service charge/ground rent. Saves as you type to `property_notes.agent_answers`. It starts open on a home that already has answers. **Compare** shows a "From the agent" group with the answered questions side by side.
-- **Must-have suggestions:** Settings → Your must-haves keeps its 10 Quick add ideas and now has "More suggestions" with 12 on-the-spot checks taken from the viewing checklist (full fibre, no damp, boiler under 10 years, water pressure...).
-- **To do:** run `052_agent_answers.sql` in the Supabase SQL editor. Before it's run the questions don't show; everything else works as before.
+### 4 Dec: Requests buyers send themselves (migration 054)
+- **Buyer:** with no agent email, the ready request has one main button, **Copy message and open Rightmove** (or Zoopla or OnTheMarket). It copies the message and opens the listing, so the buyer pastes it into the portal's "Email agent" box. Share and Copy stay as other options. Decided against ViewPal sending these by hand: too much manual work, and too easy to miss one.
+- **Tracking:** `viewing_requests.shared_via` / `shared_at` record how the buyer sent it (`mark_request_shared`).
+- **/admin → Requests buyers sent themselves:**
+  - the share of requests the buyer had to send, over 30 or 90 days or a year
+  - each agent, busiest first, starting with those still needing an email, with their homes, whether each request was sent and whether the agent answered
+  - **Save to directory** adds the agent's email (and phone), and it's pre-filled when an agent there has since answered a buyer. The next buyer asking that agent then gets the email filled in and never leaves the app.
+- **To do:** run 054 after 053.
 
-### 2 Dec: Full upfront costs on each home (migration 051)
-- **Each home's cost breakdown** (Watchlist, Compare) now lists solicitor, survey, mortgage fee (not for cash buyers), searches and removals under stamp duty, ending in **Total cash needed**. It used to stop at deposit plus stamp duty. The headline line ("≈ £2,251/month · £7,500 stamp duty") is unchanged.
-- **Settings → Buying position → For cost estimates** has a box for each fee. Blank means the typical figure, shown as the placeholder (solicitor £1,800, survey £600, mortgage fee £999, searches £350, removals £900); put in a real quote when there is one. Stored in `buyer_positions.buying_costs`, private to the household.
-- **Same sums as the public calculator:** `estimateCost` moved from `TotalCost.jsx` into `src/utils/homeCosts.js` and adds up through `costOfBuying`, so a home in the app and `/cost-of-buying-calculator` give the same total for the same inputs.
-- **To do:** run `051_buying_costs.sql` in the Supabase SQL editor. Before it's run the app uses the typical figures and Settings saves everything except the fee boxes (it says so).
+### 4 Dec: The agent running each home (migration 053)
+- **Why:** at the big chains each home is run by one negotiator, and there's no branch inbox. Homes listed on ViewPal already route bookings to the listing agent, matched by the portal's listing ID. Request emails were found by branch name only.
+- **Request form, now home first (`lookup_agent_contact_for_home`):**
+  1. the ViewPal agent who listed this exact home, even with no free times;
+  2. whoever answered a buyer's request for this exact listing (`listing_agent_contacts`, recorded by `/api/viewings` with the same rules as 051);
+  3. the branch, as before.
+- **/admin → Agent directory:** each branch shows "Negotiators who answered buyers", and Edit details fills in from them.
+- **To do:** run 053 after 052. Before it runs, the form uses the branch lookup.
 
-### 2 Dec: Public guide pages for search (organic buyer growth)
-- **`/house-viewing-checklist`:** a printable viewing checklist (about 1,800 words, 10 sections, a "why" line on every check), ticks remembered on the device, a "Print / save as PDF" button and a print stylesheet that fits 2 sides of A4. Calls to action halfway and at the end go to `/?ref=checklist`.
-- **`/cost-of-buying-calculator`:** price, first-time buyer, additional home, deposit, rate and term → stamp duty, deposit, solicitor, survey, mortgage fee, searches, removals (all fees editable), total cash needed and the monthly payment. Below it: what each cost is, the SDLT rate tables, first-time buyer relief and worked examples. Call to action `/?ref=cost-calculator`.
-- **How they're built:** plain HTML pages (no React, about 8 kB of CSS and 1–3 kB of JS each), built as extra Vite entries to `dist/<page>/index.html`. `vite.config.js` (`publicPages`) adds the shared header/footer and fills the calculator's figures and rate tables at build time, so the HTML Google gets has the full content and a worked £450,000 example even without JS. `frontend/vercel.json` rewrites `/<page>` to those files before the SPA catch-all (the dev and preview servers do the same). Each page has its own title, description, canonical, Open Graph/Twitter tags and share image (`public/og/`, made by `node scripts/make-og.mjs`).
-- **Stamp duty is shared:** the rates and maths moved from `TotalCost.jsx` to `src/utils/homeCosts.js`, used by the app, the calculator and the build. Added the 5% additional-home surcharge (not used by the app yet). Rates checked on gov.uk on 2 Dec 2026: still the 1 April 2025 bands. Hand-checked: £450k first-time buyer £7,500; £450k standard £12,500; £600k first-time buyer £20,000 (no relief over £500k); £450k additional home £35,000.
-- **SEO plumbing:** `public/robots.txt` (blocks the private routes) and `public/sitemap.xml` (home, `/agents`, the two guides). Linked from the buyer sign-up / log-in screen (website only, not in the phone app) and the `/agents` footer.
-- **New public page later?** Add it to `PUBLIC_PAGES` in `vite.config.js`, a rewrite in `frontend/vercel.json`, and `public/sitemap.xml`. `PUBLIC_PAGES` also keeps the page out of the iPhone app's universal links.
-- **iPhone universal links:** at first the app's apple-app-site-association claimed every path, so on a phone with ViewPal installed both guide links opened the app instead of the page. Fixed 2 Dec by excluding `PUBLIC_PAGES` there. Apple caches that file, so the fix reaches a phone only after Apple's CDN refreshes it (usually within a day) or the app is reinstalled. Meanwhile, long-press a link → Open in Safari (or type the address into Safari) to see the page.
-- **After deploy (Will):**
-  1. Open https://viewpal.app/house-viewing-checklist and https://viewpal.app/cost-of-buying-calculator and check they load (not the app's sign-in screen).
-  2. Google Search Console: add the property for `viewpal.app` (DNS check) if it isn't there yet, then Sitemaps → submit `https://viewpal.app/sitemap.xml`.
-  3. URL inspection → Request indexing for both URLs.
-  4. Check the share card by pasting a link into WhatsApp or LinkedIn's Post Inspector.
-  5. When the App Store listing is live, point the calls to action at it (they say "the iPhone app is coming soon" for now).
-- **Not done:** the `?ref=` value isn't recorded anywhere yet (there's no analytics); the home page (`index.html`) still has the plain "ViewPal" title and no description.
+### 4 Dec: Agent directory for selling (migrations 052 and 052b)
+- **`agent_directory`:** estate agent branches in SW4, SW8, SW11, SW12, SW17 and SW18. Each has a published branch phone and a general email (clapham@…, sales@…, never named people), and the page each detail came from. They were researched from the agencies' own websites, not the portals. `052b_agent_directory_data.sql` loads them and is safe to re-run: it updates the researched details and never touches status or notes.
+- **/admin → Agent directory:**
+  - each branch's status (Not contacted → Contacted → Replied → Demo booked → On trial → Customer, or Not interested / Do not contact), notes and the last-contacted date
+  - whether it's on ViewPal, and how many buyer viewing requests went to it (a good opener)
+  - filter by district or status, search, add or delete a branch
+  - **Copy emails** and **Download CSV**
+- **PECR:** Copy emails leaves out customers, not interested, do not contact, and sole traders or partnerships (they need consent before marketing emails). Companies can be emailed, with an opt-out in every email.
+- **Viewing requests:** the directory is the third source in `lookup_agent_contact`, after ViewPal agents and answered addresses. It gives its phone number even when it has no email.
+- **To do:** run 052, then 052b. To add more districts later, research them the same way and add rows.
+
+### 4 Dec: Agent email filled in on viewing requests (migration 051)
+- **Why:** portals' link previews give only the agent's name, so buyers had to leave the app to find the agent's email before requesting a viewing.
+- **Shared address book:** the request form fills the email from the home's notes, then the household's other homes, then `lookup_agent_contact(name)`:
+  1. an agent on ViewPal at that agency and branch (matched on "Agency, Branch", never on agency alone), or
+  2. an address that has answered a ViewPal request for that agent name. `/api/viewings` records it (`record_agent_contact`, service role only) when the agent presses confirm, suggest or decline on the emailed link. A company address needs one household's request answered, a free-mail address two. It isn't recorded when it's the buyer's own, a household member's, or on the buyer's company domain. Only the portal's "Agency, Branch" name is used, not a first name the buyer typed.
+- Addresses that used "Stop requests to this address" are never offered. Buyers can't read the table; they get one address back for a name they ask about.
+- **Form:** "Filled in by ViewPal…" under the email. With no email: **Find their email** (a web search) and **Call** when a phone is known. Typing an agency name looks it up too.
+- **Privacy policy:** a line about it.
+- **To do:** run `051_agent_address_book.sql`. Before it runs, the form works as before.
 
 ### 2 Dec: Buyer demand by district (migration 049), for selling to agents
 - **`/admin` → Buyer demand by district:** every district with active buyers (30-day rule, as in 045), busiest first, with how many could proceed, how many share their position, ready and sharing, and proof uploaded. Also shows how many active buyers have a saved search, since only those count in a district.

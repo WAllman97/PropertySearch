@@ -8,6 +8,8 @@ import NetworkHealth from "../components/AdminNetworkHealth";
 import BuyerDemand from "../components/AdminBuyerDemand";
 import SchedulerStatus from "../components/AdminScheduler";
 import FeatureSwitches from "../components/AdminFeatures";
+import AgentDirectory from "../components/AdminAgentDirectory";
+import SentByBuyers from "../components/AdminSentByBuyers";
 import "./AdminPage.css";
 
 // Founder's dashboard: /admin. Live numbers and targets from admin_metrics()
@@ -382,6 +384,8 @@ function Dashboard({ data, onReload }) {
       <SchedulerStatus />
       <SetupCalls />
       <AgentTrials onChanged={load} />
+      <SentByBuyers />
+      <AgentDirectory />
 
       <AgentCodes />
 

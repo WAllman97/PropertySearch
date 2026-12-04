@@ -3,7 +3,6 @@ import { supabase } from "../lib/supabaseClient";
 import PositionProof from "./PositionProof";
 import { DEFAULT_MORTGAGE_RATE, DEFAULT_MORTGAGE_TERM } from "./TotalCost";
 import MoneyInput from "./MoneyInput";
-import { FEE_KEYS, TYPICAL_FEES } from "../utils/homeCosts";
 
 // The household's "ready to proceed" position (migration 015). Agents you
 // book viewings with see it, marked as your own declaration, so they know
@@ -43,39 +42,20 @@ const EMPTY = {
   first_time_buyer: false,
   mortgage_rate: "",
   mortgage_term_years: "",
-  // The household's own fee estimates (migration 051, buying_costs). Blank
-  // means the typical figure, shown as the placeholder.
-  fee_solicitor: "",
-  fee_survey: "",
-  fee_arrangement: "",
-  fee_searches: "",
-  fee_removals: "",
-};
-
-const FEE_LABELS = {
-  solicitor: "Solicitor",
-  survey: "Survey",
-  arrangement: "Mortgage fee",
-  searches: "Searches",
-  removals: "Removals",
 };
 
 const toNumber = (v) => (v === "" || v === null ? null : Math.round(Number(String(v).replace(/[£,\s]/g, ""))));
 const toDecimal = (v) => (v === "" || v === null ? null : Number(String(v).replace(/[%\s]/g, "")));
 
-// Before migration 036 these columns don't exist, and before 051 buying_costs
-// doesn't: save everything else.
+// Before migration 036 these columns don't exist: save everything else.
 const COST_FIELDS = ["first_time_buyer", "mortgage_rate", "mortgage_term_years"];
-const FEES_FIELD = "buying_costs";
-function without(row, fields) {
+function withoutCostFields(row) {
   const copy = { ...row };
-  for (const field of fields) delete copy[field];
+  for (const field of COST_FIELDS) delete copy[field];
   return copy;
 }
 const isMissingCostColumn = (error) =>
-  error &&
-  (error.code === "PGRST204" ||
-    [...COST_FIELDS, FEES_FIELD].some((field) => String(error.message || "").includes(field)));
+  error && (error.code === "PGRST204" || COST_FIELDS.some((field) => String(error.message || "").includes(field)));
 
 function BuyerPositionSettings() {
   const [form, setForm] = useState(EMPTY);
@@ -101,7 +81,6 @@ function BuyerPositionSettings() {
           ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v ?? EMPTY[k] ?? ""])),
           // Not set yet: go by "first-time buyer" as their selling status.
           first_time_buyer: data.first_time_buyer ?? data.selling_status === "first_time",
-          ...Object.fromEntries(FEE_KEYS.map((key) => [`fee_${key}`, data.buying_costs?.[key] ?? ""])),
         });
       }
     }
@@ -110,17 +89,6 @@ function BuyerPositionSettings() {
   useEffect(() => {
     load();
   }, [load]);
-
-  // The fee boxes as { solicitor: 1500, ... }: only the ones filled in, or
-  // null when all are blank (typical figures).
-  function feeRow() {
-    const fees = {};
-    for (const key of FEE_KEYS) {
-      const value = toNumber(form[`fee_${key}`]);
-      if (value != null && !Number.isNaN(value)) fees[key] = value;
-    }
-    return Object.keys(fees).length ? fees : null;
-  }
 
   // What the form says, as a buyer_positions row.
   async function formRow() {
@@ -142,15 +110,13 @@ function BuyerPositionSettings() {
       first_time_buyer: Boolean(form.first_time_buyer),
       mortgage_rate: toDecimal(form.mortgage_rate),
       mortgage_term_years: toNumber(form.mortgage_term_years),
-      buying_costs: feeRow(),
       updated_at: new Date().toISOString(),
       updated_by: auth?.user?.id,
     };
   }
 
-  // Insert or update the household's row. If a column is missing, try again
-  // without the fees (before 051), then without any cost fields (before 036).
-  // Returns { data, error, costSkipped: null | "fees" | "all" }.
+  // Insert or update the household's row; before migration 036, again
+  // without the cost fields. Returns { data, error, costSkipped }.
   async function writeRow(row, { insert, select } = {}) {
     const run = async (values) => {
       let query = insert
@@ -161,10 +127,8 @@ function BuyerPositionSettings() {
     };
     const first = await run(row);
     if (!isMissingCostColumn(first.error)) return first;
-    const second = await run(without(row, [FEES_FIELD]));
-    if (!isMissingCostColumn(second.error)) return { ...second, costSkipped: second.error ? null : "fees" };
-    const third = await run(without(row, [FEES_FIELD, ...COST_FIELDS]));
-    return { ...third, costSkipped: third.error ? null : "all" };
+    const second = await run(withoutCostFields(row));
+    return { ...second, costSkipped: !second.error };
   }
 
   // The proof hangs off the position row. If the buyer uploads before ever
@@ -195,10 +159,6 @@ function BuyerPositionSettings() {
       setMessage("Enter a mortgage term between 1 and 40 years.");
       return;
     }
-    if (FEE_KEYS.some((key) => form[`fee_${key}`] !== "" && !(toNumber(form[`fee_${key}`]) >= 0 && toNumber(form[`fee_${key}`]) <= 100000))) {
-      setMessage("Enter each fee in whole pounds (up to £100,000), or leave it blank for the typical figure.");
-      return;
-    }
 
     setSaving(true);
     setMessage("");
@@ -213,13 +173,7 @@ function BuyerPositionSettings() {
       return;
     }
     setExists(true);
-    setMessage(
-      costSkipped === "all"
-        ? "Saved, apart from the cost settings (they need database update 036)."
-        : costSkipped === "fees"
-          ? "Saved, apart from your fee estimates (they need database update 051)."
-          : "Saved."
-    );
+    setMessage(costSkipped ? "Saved, apart from the cost settings (they need database update 036)." : "Saved.");
     load(false);
   }
 
@@ -323,8 +277,7 @@ function BuyerPositionSettings() {
       <fieldset className="position-costs">
         <legend>For cost estimates</legend>
         <p className="muted">
-          Used to estimate each home's stamp duty, monthly mortgage and the cash you'll need. Only your household
-          sees these.
+          Used to estimate each home's stamp duty and monthly mortgage. Only your household sees these.
         </p>
         <label className="checkbox-row">
           <input type="checkbox" checked={Boolean(form.first_time_buyer)} onChange={set("first_time_buyer")} />
@@ -352,21 +305,6 @@ function BuyerPositionSettings() {
             </label>
           </div>
         )}
-        <p className="muted position-fees-intro">
-          Other buying costs. Leave a box blank to use the typical figure shown; put in a quote when you have one.
-        </p>
-        <div className="position-grid">
-          {FEE_KEYS.filter((key) => key !== "arrangement" || form.buying_with !== "cash").map((key) => (
-            <label key={key}>
-              {FEE_LABELS[key]} (£)
-              <MoneyInput
-                value={form[`fee_${key}`]}
-                onChange={set(`fee_${key}`)}
-                placeholder={String(TYPICAL_FEES[key])}
-              />
-            </label>
-          ))}
-        </div>
       </fieldset>
 
       {/* Shown for funding that has paperwork, and always while a document is

@@ -3,9 +3,6 @@ import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
 import tls from 'node:tls'
-import { fileURLToPath } from 'node:url'
-import { renderCalculatorPage } from './src/public-pages/calculatorView.js'
-import { GUIDE_TOP, GUIDE_FOOT } from './src/public-pages/partials.js'
 
 // Dev only: serve the Vercel functions in api/ from the Vite dev server, so
 // the whole app (including /api/* and the public /book/<slug> page) works
@@ -101,10 +98,6 @@ function loadEnvFile(file) {
 // ios/App/App/App.entitlements; links arrive in src/lib/sharedLinks.js.
 const BUNDLE_ID = 'com.wallman97.propertysearch'
 
-// Public guide pages (see publicPages below). They're web pages, not app
-// screens, so they must open in Safari even when the app is installed.
-const PUBLIC_PAGES = ['house-viewing-checklist', 'cost-of-buying-calculator']
-
 function appleAppSiteAssociation() {
   return {
     name: 'apple-app-site-association',
@@ -126,19 +119,11 @@ function appleAppSiteAssociation() {
               details: [
                 {
                   appIDs: [appID],
-                  // Everything except the API and the public guide pages
-                  // opens in the app. Excludes must come before the '*'.
-                  components: [
-                    { '/': '/api/*', exclude: true },
-                    ...PUBLIC_PAGES.flatMap((name) => [
-                      { '/': `/${name}`, exclude: true },
-                      { '/': `/${name}/*`, exclude: true },
-                    ]),
-                    { '/': '*' },
-                  ],
+                  // Everything except the API opens in the app.
+                  components: [{ '/': '/api/*', exclude: true }, { '/': '*' }],
                   // Older iOS versions read this instead.
                   appID,
-                  paths: ['NOT /api/*', ...PUBLIC_PAGES.flatMap((name) => [`NOT /${name}`, `NOT /${name}/*`]), '*'],
+                  paths: ['NOT /api/*', '*'],
                 },
               ],
             },
@@ -151,53 +136,8 @@ function appleAppSiteAssociation() {
   }
 }
 
-// Public, search-friendly pages: each is its own HTML entry, built to
-// dist/<page>/index.html with all its content in the HTML (no React), so
-// Google and people without JS see the whole page. The app stays the SPA at
-// index.html. vercel.json rewrites /<page> to these files before its
-// catch-all. Add new public pages here and in public/sitemap.xml.
-const root = path.dirname(fileURLToPath(import.meta.url))
-
-function publicPages() {
-  // Same as the rewrites in vercel.json: /<page> serves /<page>/index.html,
-  // so `npm run dev` and `npm run preview` match production.
-  const rewrite = (req, _res, next) => {
-    const [pathname, query] = req.url.split('?')
-    const page = PUBLIC_PAGES.find((name) => pathname === `/${name}` || pathname === `/${name}/`)
-    if (page) req.url = `/${page}/index.html${query ? `?${query}` : ''}`
-    next()
-  }
-  return {
-    name: 'public-pages',
-    configureServer(server) {
-      server.middlewares.use(rewrite)
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(rewrite)
-    },
-    transformIndexHtml: {
-      order: 'pre',
-      handler(html, ctx) {
-        const page = PUBLIC_PAGES.find((name) => ctx.path.replace(/\\/g, '/').startsWith(`/${name}/`))
-        if (!page) return html
-        let out = html.replace('<!--guide-top-->', GUIDE_TOP).replace('<!--guide-foot-->', GUIDE_FOOT)
-        if (page === 'cost-of-buying-calculator') out = renderCalculatorPage(out)
-        return out
-      },
-    },
-  }
-}
-
 export default defineConfig({
-  plugins: [react(), vercelApiDev(), appleAppSiteAssociation(), publicPages()],
-  build: {
-    rollupOptions: {
-      input: {
-        main: path.join(root, 'index.html'),
-        ...Object.fromEntries(PUBLIC_PAGES.map((name) => [name, path.join(root, name, 'index.html')])),
-      },
-    },
-  },
+  plugins: [react(), vercelApiDev(), appleAppSiteAssociation()],
   server: {
     port: 5173,
     open: false,
