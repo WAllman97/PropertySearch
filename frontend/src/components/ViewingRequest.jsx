@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { postAuthed } from "../lib/api";
 import { friendlyError } from "../lib/errors";
+import DayStrip from "./DayStrip";
 import { liveSiteUrl } from "../lib/platform";
 import {
   findAgentContact,
@@ -35,20 +36,53 @@ function portalName(url) {
   return "";
 }
 
-// "YYYY-MM-DDTHH:mm" for a datetime-local input, n days ahead at hh:00.
-function inputValue(daysAhead, hour) {
+// Times are picked as a day (from a strip of the next two weeks) plus a time
+// from a dropdown, in the phone's own time zone. "YYYY-MM-DD" / "HH:mm".
+const pad = (n) => String(n).padStart(2, "0");
+const dayKeyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const at = (day, time) => new Date(`${day}T${time}`);
+const TIMES = [];
+for (let h = 8; h <= 20; h++) TIMES.push(`${pad(h)}:00`, `${pad(h)}:30`);
+const timeLabel = (t) => {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}${m ? `:${pad(m)}` : ""}${h < 12 ? "am" : "pm"}`;
+};
+const pickedDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+// Times still possible that day: at least two hours from now (as the API asks).
+function timesFor(day) {
+  const soonest = Date.now() + 2 * 3600000;
+  return TIMES.filter((t) => at(day, t).getTime() >= soonest);
+}
+
+// Weekends late morning, weekdays after work.
+function defaultTime(day) {
+  const options = timesFor(day);
+  const weekend = [0, 6].includes(at(day, "12:00").getDay());
+  const want = weekend ? "11:00" : "18:00";
+  return options.includes(want) ? want : options[0];
+}
+
+// The next 14 days that still have a time left.
+function requestDays() {
+  const out = [];
   const d = new Date();
-  d.setDate(d.getDate() + daysAhead);
-  d.setHours(hour, 0, 0, 0);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  for (let i = 0; i < 15 && out.length < 14; i++) {
+    const key = dayKeyOf(d);
+    if (timesFor(key).length) out.push({ key, date: at(key, "12:00") });
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
 }
 
 function RequestForm({ property, onSent, onCancel }) {
   const [form, setForm] = useState(() => ({
     agentEmail: "",
     agentName: "",
-    times: [inputValue(2, 18), inputValue(3, 18), ""],
+    // Two evenings (or weekend mornings) a few days out, to change or add to.
+    picks: requestDays()
+      .slice(2, 4)
+      .map((d) => ({ day: d.key, time: defaultTime(d.key) })),
     duration: 30,
     phone: (() => {
       try {
@@ -111,15 +145,31 @@ function RequestForm({ property, onSent, onCancel }) {
   }
 
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
-  const setTime = (i) => (event) =>
-    setForm({ ...form, times: form.times.map((t, j) => (j === i ? event.target.value : t)) });
+  const days = requestDays();
+  const [moreNote, setMoreNote] = useState(false);
+  function toggleDay(day) {
+    setError("");
+    const picked = form.picks.some((p) => p.day === day);
+    if (picked) {
+      setForm({ ...form, picks: form.picks.filter((p) => p.day !== day) });
+      return;
+    }
+    if (form.picks.length >= 3) {
+      setError("You can suggest up to three times. Tap a picked day to remove it.");
+      return;
+    }
+    const picks = [...form.picks, { day, time: defaultTime(day) }].sort((a, b) => a.day.localeCompare(b.day));
+    setForm({ ...form, picks });
+  }
+  const setPickTime = (day) => (event) =>
+    setForm({ ...form, picks: form.picks.map((p) => (p.day === day ? { ...p, time: event.target.value } : p)) });
 
   async function submit(event) {
     event.preventDefault();
     setError("");
-    const options = form.times.filter(Boolean).map((t) => new Date(t).toISOString());
+    const options = form.picks.map((p) => at(p.day, p.time).toISOString());
     if (!options.length) {
-      setError("Pick at least one time.");
+      setError("Tap at least one day that suits you.");
       return;
     }
     try {
@@ -254,11 +304,11 @@ function RequestForm({ property, onSent, onCancel }) {
       </p>
       <div className="viewing-request-grid">
         <label>
-          Agent's email (if you have it)
+          Agent's email <span className="viewing-request-optional">(optional)</span>
           <input
             type="email"
             maxLength={254}
-            placeholder="Leave blank and we'll give you a message to send"
+            placeholder="name@agency.co.uk"
             value={form.agentEmail}
             onChange={set("agentEmail")}
           />
@@ -283,7 +333,9 @@ function RequestForm({ property, onSent, onCancel }) {
       )}
       {found.looked && !form.agentEmail.trim() && (
         <div className="viewing-request-find">
-          <span className="muted small">No email for this agent yet.</span>
+          <span className="muted small">
+            No email for this agent yet. You can still send it: we'll give you a message to paste into the listing.
+          </span>
           {form.agentName.trim() && (
             <a
               className="secondary-button"
@@ -302,16 +354,27 @@ function RequestForm({ property, onSent, onCancel }) {
         </div>
       )}
       <fieldset className="viewing-request-times">
-        <legend>Times that suit you (up to three)</legend>
-        {form.times.map((t, i) => (
-          <input
-            key={i}
-            type="datetime-local"
-            step={900}
-            aria-label={`Time ${i + 1}`}
-            value={t}
-            onChange={setTime(i)}
-          />
+        <legend>When suits you? Tap up to three days</legend>
+        <DayStrip
+          label="Days that suit you"
+          days={days}
+          isSelected={(key) => form.picks.some((p) => p.day === key)}
+          onPick={toggleDay}
+        />
+        {form.picks.map((p) => (
+          <div key={p.day} className="viewing-request-pick">
+            <span>{pickedDay.format(at(p.day, "12:00"))}</span>
+            <select value={p.time} onChange={setPickTime(p.day)} aria-label={`Time on ${pickedDay.format(at(p.day, "12:00"))}`}>
+              {timesFor(p.day).map((t) => (
+                <option key={t} value={t}>
+                  {timeLabel(t)}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="link-button" onClick={() => toggleDay(p.day)} aria-label="Remove this day">
+              Remove
+            </button>
+          </div>
         ))}
       </fieldset>
       <div className="viewing-request-grid">
@@ -330,16 +393,22 @@ function RequestForm({ property, onSent, onCancel }) {
           <input type="tel" autoComplete="tel" maxLength={40} value={form.phone} onChange={set("phone")} />
         </label>
       </div>
-      <label className="viewing-request-message">
-        Message (optional)
-        <textarea
-          rows={2}
-          maxLength={500}
-          placeholder="e.g. We're first-time buyers with a mortgage in principle"
-          value={form.message}
-          onChange={set("message")}
-        />
-      </label>
+      {moreNote || form.message ? (
+        <label className="viewing-request-message">
+          Message <span className="viewing-request-optional">(optional)</span>
+          <textarea
+            rows={3}
+            maxLength={500}
+            placeholder="e.g. First-time buyers, mortgage agreed in principle"
+            value={form.message}
+            onChange={set("message")}
+          />
+        </label>
+      ) : (
+        <button type="button" className="link-button viewing-request-add-note" onClick={() => setMoreNote(true)}>
+          + Add a message
+        </button>
+      )}
       <div className="viewing-request-actions">
         <button type="submit" className="primary-button" disabled={busy}>
           {busy ? "Sending..." : form.agentEmail.trim() ? "Send request" : "Create request"}
