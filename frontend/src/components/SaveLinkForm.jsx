@@ -184,14 +184,14 @@ function SaveLinkForm({ onSaved, initialUrl = null, autoSave = false }) {
         }}
       >
         <label>
-          Property link
+          Link from Rightmove, Zoopla or OnTheMarket
           <span className="save-link-input">
           <input
             id="save-link-url"
             type="url"
             required
             value={url}
-            placeholder="Paste a Rightmove, OnTheMarket or Zoopla link"
+            placeholder="Paste the link here"
             onChange={(event) => setUrl(event.target.value)}
             // Pasting is the whole point: look it up straight away.
             onPaste={(event) => {
