@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabaseClient";
 import { postAuthed } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import ViewingRequest from "./ViewingRequest";
+import DayStrip from "./DayStrip";
 import "../views/AgentPortal.css";
 
 // Viewing times that agents have published for homes the household saved
@@ -86,6 +87,9 @@ function ViewingSlots({ property, slots, request, onChanged }) {
     }
     return [...groups.entries()];
   }, [bookable]);
+  // One day's times at a time, so the phone box and Book stay in view.
+  const [dayKey, setDayKey] = useState(null);
+  const shownDay = days.find(([day]) => day === dayKey) || days[0];
 
   // No agent on ViewPal for this home (or no times left): ask the
   // agent by email instead.
@@ -177,9 +181,23 @@ function ViewingSlots({ property, slots, request, onChanged }) {
             {agent.listing_notes ? ` ${agent.listing_notes}` : ""}
           </p>
 
-          {days.map(([day, daySlots]) => (
+          <DayStrip
+            label="Pick a day"
+            days={days.map(([day, daySlots]) => ({
+              key: day,
+              date: new Date(daySlots[0].starts_at),
+              note: `${daySlots.length} time${daySlots.length === 1 ? "" : "s"}`,
+            }))}
+            isSelected={(key) => key === shownDay?.[0]}
+            onPick={(key) => {
+              setDayKey(key);
+              if (selected && dayFormatter.format(new Date(selected.starts_at)) !== key) setSelected(null);
+            }}
+          />
+
+          {shownDay && [shownDay].map(([day, daySlots]) => (
             <div key={day} className="viewing-day">
-              <h5>{day}</h5>
+              <h5>{day}: pick a time</h5>
               <div className="viewing-times">
                 {daySlots.map((slot) => (
                   <button
