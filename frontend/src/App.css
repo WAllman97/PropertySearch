@@ -165,6 +165,18 @@ a:hover {
   margin: 0;
 }
 
+/* A pop-up's title with Close on the right, not wrapped underneath. */
+.modal-card > .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.modal-card > .section-header > .secondary-button {
+  flex: 0 0 auto;
+}
+
 /* ============================================================================
    Buttons
 ============================================================================ */
@@ -821,6 +833,15 @@ label {
   .card,
   .settings-card {
     padding: 20px;
+  }
+}
+
+/* Small phones: a little less card padding, so nested boxes (a home's
+   details, its viewing form) keep a readable width. */
+@media (max-width: 560px) {
+  .card,
+  .settings-card {
+    padding: 16px;
   }
 }
 
@@ -2272,7 +2293,7 @@ button.link-button:hover {
   }
 
   .tile-back .property-content {
-    padding: 12px;
+    padding: 10px;
   }
 }
 
@@ -2949,12 +2970,15 @@ button.link-button:hover {
   overflow: hidden;
 }
 
+/* Price, beds and agent: up to two lines, so the agent isn't cut off. */
 .agenda-main span {
   font-size: 13px;
+  line-height: 1.3;
   color: var(--muted);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .agenda-chevron {
@@ -3634,6 +3658,21 @@ button.link-button:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Small Watchlist tiles on a phone: "Offer considered" wraps onto two lines
+   instead of being cut to "Offer consid...". */
+.property-tile .stage-picker .stage-button {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.2;
+}
+
+@media (max-width: 560px) {
+  .property-tile .stage-picker .stage-button {
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
 }
 
 .stage-picker .stage-button:hover {

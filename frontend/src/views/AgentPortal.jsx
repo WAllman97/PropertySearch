@@ -804,7 +804,7 @@ function ListingForm({ agentId, listing, onSaved, onCancel }) {
             <input
               required
               type="url"
-              placeholder="Paste the Rightmove, Zoopla or OnTheMarket link"
+              placeholder="Paste the listing link"
               value={form.url}
               onChange={(event) => {
                 setForm({ ...form, url: event.target.value });
@@ -896,7 +896,7 @@ function ListingForm({ agentId, listing, onSaved, onCancel }) {
             Main photo link
             <input
               type="url"
-              placeholder="https://... (right-click the main photo, Copy image address)"
+              placeholder="The photo's web address"
               value={form.image_url}
               onChange={update("image_url")}
             />
@@ -906,7 +906,7 @@ function ListingForm({ agentId, listing, onSaved, onCancel }) {
           Note for buyers
           <input
             maxLength={500}
-            placeholder="e.g. Meet outside, street parking only"
+            placeholder="e.g. Street parking only"
             value={form.notes}
             onChange={update("notes")}
           />
@@ -1079,7 +1079,7 @@ function AddTimesForm({ listing, agentId, onAdded }) {
         <label>
           Type
           <select value={form.kind} onChange={update("kind")}>
-            <option value="private">Private viewings</option>
+            <option value="private">Private</option>
             <option value="open">Open house</option>
           </select>
         </label>
@@ -1993,15 +1993,16 @@ function ListingCard({
   reach,
   hoursOn,
   blocked,
-  startOpen = true,
   feedback = [],
   feedbackFor,
   onOpenBooking,
   focus,
   onChanged,
 }) {
-  // Compact (head + one-line summary) until opened, when there are lots.
-  const [open, setOpen] = useState(startOpen);
+  // A tile (photo, price, address) like the Watchlist; tap to open it
+  // across the whole row with the status, times and buyers.
+  const [open, setOpen] = useState(false);
+  const tileRef = useRef(null);
   const [adding, setAdding] = useState(slots.length === 0 && !hoursOn);
   const [editing, setEditing] = useState(false);
   const [allDays, setAllDays] = useState(false);
@@ -2059,11 +2060,58 @@ function ListingCard({
     listing.postcode || "",
   ].filter(Boolean);
 
+  function close() {
+    setOpen(false);
+    setEditing(false);
+    // Back to the tile, which may be far above a long open card.
+    setTimeout(() => tileRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 30);
+  }
+
+  if (!open) {
+    const tileFacts = facts.filter((f) => f !== listing.postcode).join(" · ");
+    return (
+      <article
+        id={`listing-${listing.id}`}
+        ref={tileRef}
+        className={`property-tile agent-tile status-${status.value} ${listing.is_active ? "" : "paused"}`}
+      >
+        <button type="button" className="tile-front" onClick={() => setOpen(true)} aria-label={`Open ${listing.address}`}>
+          <div className="tile-photo">
+            {listing.image_url ? (
+              <img src={listing.image_url} alt="" loading="lazy" />
+            ) : (
+              <div className="tile-photo-empty" aria-hidden="true">
+                🏠
+              </div>
+            )}
+            <div className="tile-badges">
+              {status.value !== "available" && (
+                <span className={`tile-badge agent-tile-status status-${status.value}`}>{status.label}</span>
+              )}
+              {reduced && <span className="tile-badge reduced">Reduced</span>}
+              {!listing.is_active && <span className="tile-badge">Hidden</span>}
+            </div>
+          </div>
+          <div className="tile-caption">
+            <strong>{listing.price ? pounds(listing.price) : "Price not set"}</strong>
+            <span className="tile-address">{listing.address}</span>
+            {tileFacts && <span className="tile-facts">{tileFacts}</span>}
+            <span className="agent-tile-summary">{tileSummary(slots, bookingsBySlot)}</span>
+          </div>
+        </button>
+      </article>
+    );
+  }
+
   return (
     <section
       id={`listing-${listing.id}`}
-      className={`card agent-listing status-${status.value} ${listing.is_active ? "" : "paused"}`}
+      ref={tileRef}
+      className={`card agent-listing open status-${status.value} ${listing.is_active ? "" : "paused"}`}
     >
+      <button type="button" className="tile-close agent-listing-close" onClick={close} aria-label="Close this listing">
+        ✕
+      </button>
       <div className="agent-listing-head">
         <div className="agent-listing-photo-wrap">
           {listing.image_url ? (
@@ -2102,26 +2150,15 @@ function ListingCard({
             {listing.notes ? ` · ${listing.notes}` : ""}
           </p>
         </div>
-        {open ? (
-          <div className="agent-listing-buttons">
+        <div className="agent-listing-buttons">
             <button type="button" className="secondary-button" onClick={() => setEditing(!editing)}>
               {editing ? "Close" : "Edit details"}
             </button>
             <button type="button" className="secondary-button" onClick={toggleActive}>
               {listing.is_active ? "Hide from buyers" : "Show to buyers"}
             </button>
-          </div>
-        ) : null}
+        </div>
       </div>
-
-      {!open && (
-        <button type="button" className="agent-listing-summary" onClick={() => setOpen(true)}>
-          <span>{listingSummary(listing, slots, bookingsBySlot, reach)}</span>
-          <strong>Open ›</strong>
-        </button>
-      )}
-      {open && (
-      <>
 
       {editing && (
         <ListingForm
@@ -2230,30 +2267,20 @@ function ListingCard({
           {hoursOn ? "Add one-off times or an open house" : "Add viewing times"}
         </button>
       )}
-      {!startOpen && (
-        <button type="button" className="link-button agent-listing-collapse" onClick={() => setOpen(false)}>
-          Show less
-        </button>
-      )}
-      </>
-      )}
+      <button type="button" className="link-button agent-listing-collapse" onClick={close}>
+        Close
+      </button>
     </section>
   );
 }
 
-// "3 booked · 14 free times · 5 matching buyers" for a compact card.
-function listingSummary(listing, slots, bookingsBySlot, reach) {
+// "2 booked · 14 free" under a listing tile.
+function tileSummary(slots, bookingsBySlot) {
   const future = slots.filter((s) => new Date(s.starts_at) > new Date());
   const booked = future.reduce((n, s) => n + (bookingsBySlot[s.id]?.length || 0), 0);
   const free = future.filter((s) => !(bookingsBySlot[s.id]?.length)).length;
-  return [
-    booked ? `${booked} booked` : "No viewings booked",
-    `${free} free time${free === 1 ? "" : "s"}`,
-    reach?.matching ? `${reach.matching} matching buyer${reach.matching === 1 ? "" : "s"}` : "",
-    listing.is_active ? "" : "hidden from buyers",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  if (!booked && !free) return "No viewing times";
+  return [booked ? `${booked} booked` : "None booked", `${free} free`].join(" · ");
 }
 
 // First-run checklist for a new agent: list a home, publish times, send it
@@ -3444,6 +3471,7 @@ function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgen
               Your listings <span className="muted">({listings.length})</span>
             </h3>
           )}
+          <div className="tile-grid agent-tile-grid">
           {listings.map((listing) => (
             <ListingCard
               key={listing.id}
@@ -3455,8 +3483,6 @@ function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgen
               reach={reach[listing.id]}
               hoursOn={!!availability?.enabled}
               blocked={blocked}
-              // A few listings: show them in full. Lots: compact, tap to open.
-              startOpen={listings.length <= 2}
               feedback={feedbackByListing[listing.id] || []}
               feedbackFor={feedbackFor}
               onOpenBooking={setSheet}
@@ -3464,6 +3490,7 @@ function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgen
               onChanged={load}
             />
           ))}
+          </div>
         </div>
       )}
       {tab(

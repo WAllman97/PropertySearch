@@ -122,6 +122,7 @@ function RequestForm({ property, onSent, onCancel }) {
   // Where the email came from, when ViewPal filled it in, and the agent's
   // phone if anyone has it.
   const [found, setFound] = useState({ shared: null, phone: "", looked: false });
+  const [agentSet, setAgentSet] = useState(false);
 
   // Fill in the agent from the home's notes, then the household's other
   // homes, then ViewPal's shared address book (migration 051).
@@ -149,6 +150,9 @@ function RequestForm({ property, onSent, onCancel }) {
           agentName: f.agentName || name,
         }));
         setFound({ shared: known.shared, phone: known.phone || "", looked: true });
+        // Known agent: show who it goes to as text (long agency names don't
+        // fit an input on a phone), with Change to edit.
+        if (known.email) setAgentSet(true);
       });
     return () => {
       live = false;
@@ -334,22 +338,33 @@ function RequestForm({ property, onSent, onCancel }) {
         calendar. They see your name, email and phone, and your buying position if you share it with
         agents.
       </p>
-      <div className="viewing-request-grid">
-        <label>
-          Agent's email <span className="viewing-request-optional">(optional)</span>
-          <input
-            type="email"
-            maxLength={254}
-            placeholder="name@agency.co.uk"
-            value={form.agentEmail}
-            onChange={set("agentEmail")}
-          />
-        </label>
-        <label>
-          Agent's name or agency
-          <input maxLength={100} value={form.agentName} onChange={set("agentName")} onBlur={lookUpTyped} />
-        </label>
-      </div>
+      {agentSet && form.agentEmail.trim() ? (
+        <div className="viewing-request-agent">
+          <span className="muted small">Sending to</span>
+          <strong>{form.agentName.trim() || "The agent"}</strong>
+          <span className="viewing-request-agent-email">{form.agentEmail}</span>
+          <button type="button" className="link-button" onClick={() => setAgentSet(false)}>
+            Change
+          </button>
+        </div>
+      ) : (
+        <div className="viewing-request-grid">
+          <label>
+            Agent's email <span className="viewing-request-optional">(optional)</span>
+            <input
+              type="email"
+              maxLength={254}
+              placeholder="name@agency.co.uk"
+              value={form.agentEmail}
+              onChange={set("agentEmail")}
+            />
+          </label>
+          <label>
+            Agent's name or agency
+            <input maxLength={100} value={form.agentName} onChange={set("agentName")} onBlur={lookUpTyped} />
+          </label>
+        </div>
+      )}
       {found.shared && form.agentEmail === found.shared.email && (
         <p className="muted small viewing-request-found">
           {found.shared.source === "listing_agent"
