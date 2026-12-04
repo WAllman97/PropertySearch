@@ -17,6 +17,33 @@ const whenFormatter = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 const when = (iso) => whenFormatter.format(new Date(iso));
+const clockFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const clock = (iso) => clockFormatter.format(new Date(iso));
+
+// The buyer can offer a range, "Thursday 10 December, 11:00-15:00"
+// (migration 055): the agent picks the exact time in it, every 15 minutes
+// with room for the whole viewing, and not in the past.
+function rangeEnd(request, i) {
+  return request.optionEnds?.[i] || null;
+}
+function timesInRange(request, i) {
+  const end = rangeEnd(request, i);
+  if (!end) return [];
+  const step = 15 * 60000;
+  const last = new Date(end).getTime() - request.durationMinutes * 60000;
+  const out = [];
+  for (let t = new Date(request.options[i]).getTime(); t <= last; t += step) {
+    if (t > Date.now()) out.push(new Date(t).toISOString());
+  }
+  return out;
+}
+const optionLabel = (request, i) =>
+  rangeEnd(request, i) ? `${when(request.options[i])}–${clock(rangeEnd(request, i))}` : when(request.options[i]);
 
 async function call(body) {
   const response = await fetch(apiUrl("/api/viewings"), {
@@ -53,6 +80,8 @@ function ViewingRequestPage({ token }) {
     const n = Number(params.get("pick"));
     return Number.isInteger(n) && n >= 0 && n < 3 ? n : null;
   });
+  // The exact time picked within a range option.
+  const [exact, setExact] = useState("");
   const [mode, setMode] = useState("confirm"); // confirm | propose | decline
   const [proposed, setProposed] = useState("");
   const [note, setNote] = useState("");
@@ -71,6 +100,11 @@ function ViewingRequestPage({ token }) {
       setLoadError(e.message);
     }
   }
+
+  // Came from a range's button in the email (?pick=1): start on its first time.
+  useEffect(() => {
+    if (request && pick !== null && !exact && rangeEnd(request, pick)) setExact(timesInRange(request, pick)[0] || "");
+  }, [request, pick, exact]);
 
   useEffect(() => {
     load();
@@ -102,6 +136,13 @@ function ViewingRequestPage({ token }) {
         return;
       }
       body.option = pick;
+      if (rangeEnd(request, pick)) {
+        if (!exact) {
+          setError("Pick the exact time.");
+          return;
+        }
+        body.start = exact;
+      }
     }
     if (mode === "propose") {
       if (!proposed) {
@@ -260,19 +301,41 @@ function ViewingRequestPage({ token }) {
             <fieldset className="request-options">
               <legend>Times that suit {request.buyerName} ({request.durationMinutes} minutes)</legend>
               {request.options.map((option, i) => {
-                const past = new Date(option).getTime() < now;
+                const range = rangeEnd(request, i);
+                const times = range ? timesInRange(request, i) : [];
+                const past = range ? !times.length : new Date(option).getTime() < now;
                 return (
-                  <label key={option} className={`request-option ${pick === i ? "selected" : ""} ${past ? "past" : ""}`}>
-                    <input
-                      type="radio"
-                      name="pick"
-                      disabled={past}
-                      checked={pick === i}
-                      onChange={() => setPick(i)}
-                    />
-                    <span>{when(option)}</span>
-                    {past && <small>passed</small>}
-                  </label>
+                  <div key={option} className={`request-option-wrap ${pick === i ? "selected" : ""}`}>
+                    <label className={`request-option ${pick === i ? "selected" : ""} ${past ? "past" : ""}`}>
+                      <input
+                        type="radio"
+                        name="pick"
+                        disabled={past}
+                        checked={pick === i}
+                        onChange={() => {
+                          setPick(i);
+                          setExact(times[0] || "");
+                        }}
+                      />
+                      <span>
+                        {optionLabel(request, i)}
+                        {range && <small className="request-option-range"> any time in this range</small>}
+                      </span>
+                      {past && <small>passed</small>}
+                    </label>
+                    {range && pick === i && !past && (
+                      <label className="request-field request-exact">
+                        What time?
+                        <select value={exact} onChange={(e) => setExact(e.target.value)}>
+                          {times.map((t) => (
+                            <option key={t} value={t}>
+                              {clock(t)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
                 );
               })}
             </fieldset>
@@ -307,7 +370,7 @@ function ViewingRequestPage({ token }) {
                 : mode === "confirm"
                   ? pick === null
                     ? "Confirm"
-                    : `Confirm ${when(request.options[pick])}`
+                    : `Confirm ${when(rangeEnd(request, pick) ? exact || request.options[pick] : request.options[pick])}`
                   : mode === "propose"
                     ? "Suggest this time"
                     : "Decline the request"}

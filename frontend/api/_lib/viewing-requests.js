@@ -2,13 +2,14 @@
 // handled by /api/viewings:
 //   buyer (signed in, household):
 //     { action: "request", propertyId, agentEmail, agentName?, options: [iso, ...],
-//       durationMinutes?, message?, phone? }
+//       optionEnds?: [iso | null, ...], durationMinutes?, message?, phone? }
+//       (an option with an end is a range, "Thu 11:00-15:00", migration 055)
 //     { action: "cancel_request", requestId }
 //     { action: "accept_proposal", requestId }
 //   agent (no account, private token from the email):
 //     { action: "request_details", token }
 //     { action: "respond_request", token, choice: "confirm" | "propose" | "decline",
-//       option?, proposedStart?, note? }
+//       option?, start? (the exact time, when that option is a range), proposedStart?, note? }
 //     { action: "request_opt_out", token }
 //   buyer (private token from the "agent suggests a time" email, migration 027):
 //     { action: "proposal_details", token }
@@ -19,7 +20,7 @@
 import { householdMemberIds, requireHouseholdUser, supabaseAdmin, underRateLimit } from "./household.js";
 import { appBaseUrl } from "./booking.js";
 import { buildIcs, emailLayout, escapeHtml, sendEmail } from "./email.js";
-import { formatLondon } from "./time.js";
+import { formatLondon, londonParts } from "./time.js";
 import { detailRow } from "./viewings.js";
 import { sendToUsers } from "./push.js";
 
@@ -32,6 +33,19 @@ const HOUR = 3600000;
 
 const clean = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 const when = (iso) => formatLondon(new Date(iso));
+const clock = (iso) => formatLondon(new Date(iso), { weekday: undefined, day: undefined, month: undefined });
+// "Fiona" for a person ("Fiona Reid"), null for an office ("Hamptons,
+// Clapham", "Bells Estate Agents"), so we never write "Hi Hamptons,".
+export function agentFirstName(name) {
+  const n = String(name || "").trim();
+  if (!n || n.includes(",") || n.includes("&") || n.split(/\s+/).length > 3) return null;
+  if (/\b(estates?|agents?|agency|homes|property|properties|lettings|sales|residential|partners|ltd|limited|group)\b/i.test(n)) return null;
+  return n.split(/\s+/)[0];
+}
+
+// One of the buyer's options: "Thu 4 Dec, 11:00" or, for a range,
+// "Thu 4 Dec, 11:00-15:00" (migration 055).
+export const optionLabel = (start, end) => (end ? `${when(start)}–${clock(end)}` : when(start));
 const button = (href, label, primary = true) =>
   `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 16px;border-radius:10px;font-weight:bold;font-size:14px;text-decoration:none;${
     primary ? "background:#223a33;color:#ffffff;" : "background:#ffffff;color:#223a33;border:1px solid #223a33;"
@@ -212,15 +226,39 @@ export async function handleRequest(req, res) {
   if (/@viewpal\.(app|co\.uk)$/i.test(agentEmail)) return res.status(400).json({ error: "That's one of our addresses, not the agent's" });
 
   const now = Date.now();
-  const raw = Array.isArray(body.options) ? body.options.slice(0, 3) : [];
-  const options = [...new Set(raw.map((o) => new Date(o)).filter((d) => !Number.isNaN(d.getTime())).map((d) => d.toISOString()))].sort();
-  if (!options.length) return res.status(400).json({ error: "Pick at least one time" });
-  if (options.some((o) => new Date(o).getTime() < now + 2 * HOUR)) {
+  // Each option is a start and, for a range ("Thu 11:00-15:00"), an end.
+  const rawEnds = Array.isArray(body.optionEnds) ? body.optionEnds : [];
+  const byStart = new Map();
+  (Array.isArray(body.options) ? body.options.slice(0, 3) : []).forEach((o, i) => {
+    const start = new Date(o);
+    if (Number.isNaN(start.getTime())) return;
+    const end = rawEnds[i] ? new Date(rawEnds[i]) : null;
+    // Shorter than the viewing itself: it's just the one time.
+    const isRange = end && !Number.isNaN(end.getTime()) && end.getTime() >= start.getTime() + (duration + 15) * 60000;
+    byStart.set(start.toISOString(), isRange ? end.toISOString() : null);
+  });
+  const picked = [...byStart.entries()].sort(([a], [b]) => a.localeCompare(b));
+  if (!picked.length) return res.status(400).json({ error: "Pick at least one time" });
+  // A range can start under two hours from now as long as enough of it is left.
+  const latestStart = ([start, end]) => (end ? new Date(end).getTime() - duration * 60000 : new Date(start).getTime());
+  if (picked.some((p) => latestStart(p) < now + 2 * HOUR)) {
     return res.status(400).json({ error: "Pick times at least two hours from now" });
   }
-  if (options.some((o) => new Date(o).getTime() > now + 60 * 24 * HOUR)) {
+  if (picked.some(([start]) => new Date(start).getTime() > now + 60 * 24 * HOUR)) {
     return res.status(400).json({ error: "Pick times within the next two months" });
   }
+  const sameDay = (a, b) => {
+    const x = londonParts(new Date(a));
+    const y = londonParts(new Date(b));
+    return x.year === y.year && x.month === y.month && x.day === y.day;
+  };
+  if (picked.some(([start, end]) => end && (!sameDay(start, end) || new Date(end) - new Date(start) > 14 * HOUR))) {
+    return res.status(400).json({ error: "Keep each range within one day" });
+  }
+  const options = picked.map(([start]) => start);
+  // Only stored when there's a range, so plain times work before 055 is run.
+  const optionEnds = picked.some(([, end]) => end) ? picked.map(([, end]) => end) : null;
+  const labels = picked.map(([start, end]) => optionLabel(start, end));
 
   const { data: property } = await supabaseAdmin
     .from("properties")
@@ -265,6 +303,7 @@ export async function handleRequest(req, res) {
       agent_name: agentName || null,
       message: message || null,
       options,
+      ...(optionEnds ? { option_ends: optionEnds } : {}),
       duration_minutes: duration,
     })
     .select("*")
@@ -299,8 +338,8 @@ export async function handleRequest(req, res) {
   // private link, to paste into the portal's contact form, WhatsApp or a text.
   if (!agentEmail) {
     const shareText = [
-      `Hi${agentName ? ` ${agentName.split(/\s+/)[0]}` : ""}, I'd like to view ${property.address}.`,
-      `Times that suit me: ${options.map(when).join(", ")}.`,
+      `Hi${agentFirstName(agentName) ? ` ${agentFirstName(agentName)}` : ""}, I'd like to view ${property.address}.`,
+      `Times that suit me: ${labels.join(", ")}.`,
       positionLine ? `My position: ${positionLine}.` : "",
       `You can confirm one (or suggest another) in one tap here, no account needed: ${page}`,
       `Thanks, ${buyerName}${phone ? `, ${phone}` : ""}`,
@@ -316,14 +355,14 @@ export async function handleRequest(req, res) {
     subject: `Viewing request: ${property.address}`,
     html: emailLayout(
       "Viewing request",
-      `<p style="margin:0 0 12px;">${agentName ? `Hi ${escapeHtml(agentName.split(/\s+/)[0])}, ` : ""}${escapeHtml(buyerName)} would like to view
+      `<p style="margin:0 0 12px;">${agentFirstName(agentName) ? `Hi ${escapeHtml(agentFirstName(agentName))}, ` : ""}${escapeHtml(buyerName)} would like to view
       <a href="${escapeHtml(property.listing_url)}" style="color:#223a33;font-weight:bold;">${escapeHtml(property.address)}</a>.</p>
       ${positionLine ? `<p style="margin:0 0 12px;padding:8px 12px;background:#f3f7f5;border-radius:8px;font-size:14px;">Buyer's position: ${escapeHtml(positionLine)}</p>` : ""}
       ${message ? `<p style="margin:0 0 12px;font-style:italic;">“${escapeHtml(message)}”</p>` : ""}
-      <p style="margin:0 0 8px;">Times that suit them (${duration} minutes):</p>
-      <p style="margin:0 0 8px;">${options.map((o, i) => button(`${page}?pick=${i}`, when(o))).join("")}</p>
+      <p style="margin:0 0 8px;">Times that suit them (${duration} minutes)${optionEnds ? ", any time in a range" : ""}:</p>
+      <p style="margin:0 0 8px;">${labels.map((label, i) => button(`${page}?pick=${i}`, label)).join("")}</p>
       <p style="margin:0 0 16px;">${button(page, "Suggest another time", false)}</p>
-      <p style="margin:0 0 4px;font-size:13px;color:#6b7280;">Tap a time to confirm it on the next page. Once confirmed, you both get a calendar invite.
+      <p style="margin:0 0 4px;font-size:13px;color:#6b7280;">Tap a time to confirm it on the next page${optionEnds ? " (for a range, you pick the exact time there)" : ""}. Once confirmed, you both get a calendar invite.
       Or reply to this email to reach ${escapeHtml(buyerName)} directly.</p>
       <hr style="border:0;border-top:1px solid #e4ddd2;margin:16px 0;">
       <p style="margin:0;font-size:12px;color:#9a9186;">Sent by ViewPal for a buyer viewing homes you're marketing. Agents on ViewPal publish their viewing times once and buyers book themselves:
@@ -473,6 +512,7 @@ export async function handleRequestDetails(req, res) {
       position: positionText(position),
       message: request.message,
       options: request.options,
+      optionEnds: request.option_ends || null,
       durationMinutes: request.duration_minutes,
       confirmedStart: request.confirmed_start,
       proposedStart: request.proposed_start,
@@ -499,8 +539,19 @@ export async function handleRespondRequest(req, res) {
   if (["confirm", "propose", "decline"].includes(body.choice)) await rememberAgentContact(request, emails);
 
   if (body.choice === "confirm") {
-    const start = request.options[Number(body.option)];
+    const i = Number(body.option);
+    let start = request.options[i];
     if (!start) return res.status(400).json({ error: "Pick one of the times" });
+    // A range: the agent picks the exact time within it.
+    const end = request.option_ends?.[i];
+    if (end) {
+      const chosen = new Date(body.start);
+      const latest = new Date(end).getTime() - request.duration_minutes * 60000;
+      if (Number.isNaN(chosen.getTime()) || chosen < new Date(start) || chosen.getTime() > latest || chosen.getTime() % 300000) {
+        return res.status(400).json({ error: `Pick a time within ${optionLabel(start, end)}` });
+      }
+      start = chosen.toISOString();
+    }
     if (new Date(start).getTime() < now.getTime()) return res.status(410).json({ error: "That time has passed. Suggest another instead." });
     if (note) await supabaseAdmin.from("viewing_requests").update({ agent_note: note }).eq("id", request.id);
     const ok = await confirm({ ...request, agent_note: note }, start, req);

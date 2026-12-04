@@ -26,6 +26,17 @@ const whenFormatter = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 const when = (iso) => whenFormatter.format(new Date(iso));
+const clockFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+// "Thu 4 Dec, 11:00" or a range, "Thu 4 Dec, 11:00–15:00" (migration 055).
+const optionText = (request) =>
+  request.options
+    .map((o, i) => (request.option_ends?.[i] ? `${when(o)}–${clockFormatter.format(new Date(request.option_ends[i]))}` : when(o)))
+    .join(" · ");
 
 // "Rightmove" for a Rightmove link, and so on; "" if it's not a portal.
 function portalName(url) {
@@ -36,13 +47,21 @@ function portalName(url) {
   return "";
 }
 
-// Times are picked as a day (from a strip of the next two weeks) plus a time
-// from a dropdown, in the phone's own time zone. "YYYY-MM-DD" / "HH:mm".
+// Times are picked as a day (from a strip of the next two weeks) plus a
+// "from" and "to" time, in the phone's own time zone, so the buyer can say
+// "Thu 11am to 3pm" and the agent picks the exact time. "YYYY-MM-DD" / "HH:mm".
 const pad = (n) => String(n).padStart(2, "0");
 const dayKeyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const at = (day, time) => new Date(`${day}T${time}`);
 const TIMES = [];
 for (let h = 8; h <= 20; h++) TIMES.push(`${pad(h)}:00`, `${pad(h)}:30`);
+const END_TIMES = [...TIMES.slice(1), "21:00"];
+const minutesOf = (t) => {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+};
+// Ends at least an hour after the start ("" = just the one time).
+const endsFor = (from) => END_TIMES.filter((t) => minutesOf(t) >= minutesOf(from) + 60);
 const timeLabel = (t) => {
   const [h, m] = t.split(":").map(Number);
   return `${h % 12 || 12}${m ? `:${pad(m)}` : ""}${h < 12 ? "am" : "pm"}`;
@@ -55,12 +74,14 @@ function timesFor(day) {
   return TIMES.filter((t) => at(day, t).getTime() >= soonest);
 }
 
-// Weekends late morning, weekdays after work.
-function defaultTime(day) {
+// Weekends late morning to mid afternoon, weekdays after work.
+function defaultPick(day) {
   const options = timesFor(day);
   const weekend = [0, 6].includes(at(day, "12:00").getDay());
-  const want = weekend ? "11:00" : "18:00";
-  return options.includes(want) ? want : options[0];
+  const [want, until] = weekend ? ["11:00", "15:00"] : ["17:30", "20:00"];
+  const from = options.includes(want) ? want : options[0];
+  const ends = endsFor(from);
+  return { day, from, to: ends.includes(until) ? until : ends[ends.length - 1] || "" };
 }
 
 // The next 14 days that still have a time left.
@@ -82,7 +103,7 @@ function RequestForm({ property, onSent, onCancel }) {
     // Two evenings (or weekend mornings) a few days out, to change or add to.
     picks: requestDays()
       .slice(2, 4)
-      .map((d) => ({ day: d.key, time: defaultTime(d.key) })),
+      .map((d) => defaultPick(d.key)),
     duration: 30,
     phone: (() => {
       try {
@@ -155,19 +176,29 @@ function RequestForm({ property, onSent, onCancel }) {
       return;
     }
     if (form.picks.length >= 3) {
-      setError("You can suggest up to three times. Tap a picked day to remove it.");
+      setError("You can pick up to three days. Tap a picked day to remove it.");
       return;
     }
-    const picks = [...form.picks, { day, time: defaultTime(day) }].sort((a, b) => a.day.localeCompare(b.day));
+    const picks = [...form.picks, defaultPick(day)].sort((a, b) => a.day.localeCompare(b.day));
     setForm({ ...form, picks });
   }
-  const setPickTime = (day) => (event) =>
-    setForm({ ...form, picks: form.picks.map((p) => (p.day === day ? { ...p, time: event.target.value } : p)) });
+  // A later start drops an end that's no longer an hour after it.
+  const setPick = (day, key) => (event) =>
+    setForm({
+      ...form,
+      picks: form.picks.map((p) => {
+        if (p.day !== day) return p;
+        const next = { ...p, [key]: event.target.value };
+        if (key === "from" && next.to && !endsFor(next.from).includes(next.to)) next.to = endsFor(next.from)[0] || "";
+        return next;
+      }),
+    });
 
   async function submit(event) {
     event.preventDefault();
     setError("");
-    const options = form.picks.map((p) => at(p.day, p.time).toISOString());
+    const options = form.picks.map((p) => at(p.day, p.from).toISOString());
+    const optionEnds = form.picks.map((p) => (p.to ? at(p.day, p.to).toISOString() : null));
     if (!options.length) {
       setError("Tap at least one day that suits you.");
       return;
@@ -187,6 +218,7 @@ function RequestForm({ property, onSent, onCancel }) {
         agentEmail: form.agentEmail,
         agentName: form.agentName,
         options,
+        optionEnds,
         durationMinutes: Number(form.duration),
         phone: form.phone,
         message: form.message,
@@ -354,28 +386,42 @@ function RequestForm({ property, onSent, onCancel }) {
         </div>
       )}
       <fieldset className="viewing-request-times">
-        <legend>When suits you? Tap up to three days</legend>
+        <legend>When suits you? Tap up to three days, then give a time or a range</legend>
         <DayStrip
           label="Days that suit you"
           days={days}
           isSelected={(key) => form.picks.some((p) => p.day === key)}
           onPick={toggleDay}
         />
-        {form.picks.map((p) => (
-          <div key={p.day} className="viewing-request-pick">
-            <span>{pickedDay.format(at(p.day, "12:00"))}</span>
-            <select value={p.time} onChange={setPickTime(p.day)} aria-label={`Time on ${pickedDay.format(at(p.day, "12:00"))}`}>
-              {timesFor(p.day).map((t) => (
-                <option key={t} value={t}>
-                  {timeLabel(t)}
-                </option>
-              ))}
-            </select>
-            <button type="button" className="link-button" onClick={() => toggleDay(p.day)} aria-label="Remove this day">
-              Remove
-            </button>
-          </div>
-        ))}
+        {form.picks.map((p) => {
+          const dayText = pickedDay.format(at(p.day, "12:00"));
+          return (
+            <div key={p.day} className="viewing-request-pick">
+              <span className="viewing-request-pick-day">{dayText}</span>
+              <span className="viewing-request-pick-times">
+                <select value={p.from} onChange={setPick(p.day, "from")} aria-label={`From, on ${dayText}`}>
+                  {timesFor(p.day).map((t) => (
+                    <option key={t} value={t}>
+                      {timeLabel(t)}
+                    </option>
+                  ))}
+                </select>
+                <span aria-hidden="true">to</span>
+                <select value={p.to} onChange={setPick(p.day, "to")} aria-label={`Until, on ${dayText}`}>
+                  <option value="">only then</option>
+                  {endsFor(p.from).map((t) => (
+                    <option key={t} value={t}>
+                      {timeLabel(t)}
+                    </option>
+                  ))}
+                </select>
+              </span>
+              <button type="button" className="link-button" onClick={() => toggleDay(p.day)} aria-label={`Remove ${dayText}`}>
+                Remove
+              </button>
+            </div>
+          );
+        })}
       </fieldset>
       <div className="viewing-request-grid">
         <label>
@@ -592,6 +638,7 @@ function ViewingRequest({ property, request, onChanged }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const agent = request?.agent_name || request?.agent_email || "the agent";
 
   async function act(body, confirmText) {
@@ -621,18 +668,28 @@ function ViewingRequest({ property, request, onChanged }) {
           <div className="viewing-request-status">
             <span>
               <span className="request-chip waiting">Waiting for the agent</span> Sent to {agent}:{" "}
-              {request.options.map(when).join(" · ")}
+              {optionText(request)}
             </span>
             {/* Sent by the buyer themselves: let them send the link again. */}
-            {!request.agent_email && request.token && (
+            {!request.agent_email && (
               <button
                 type="button"
                 className="link-button"
                 onClick={async () => {
-                  const text = `I'd like to view ${property.address}. You can confirm a time in one tap here: ${liveSiteUrl}/request/${request.token}`;
+                  // Buyers can't read request links (032); 055 hands back
+                  // this one, which they were given when they made it.
+                  const { data: token } = await supabase.rpc("my_request_link", { p_request: request.id });
+                  if (!token) {
+                    setError("Couldn't get the link. Withdraw and make the request again.");
+                    return;
+                  }
+                  const text = `Hi, I'd like to view ${property.address}. Times that suit me: ${optionText(request)}. You can confirm one in one tap here, no account needed: ${liveSiteUrl}/request/${token}`;
                   try {
                     if (navigator.share) await navigator.share({ text });
-                    else await navigator.clipboard.writeText(text);
+                    else {
+                      await navigator.clipboard.writeText(text);
+                      setInfo("Message copied. Paste it to the agent.");
+                    }
                   } catch {
                     // Cancelled the share sheet: nothing to do.
                   }
@@ -695,6 +752,7 @@ function ViewingRequest({ property, request, onChanged }) {
           </div>
         )}
         {error && <p className="booking-error">{error}</p>}
+        {info && <p className="muted small viewing-request-found">{info}</p>}
         <InviteAgent property={property} request={request} />
       </div>
     );

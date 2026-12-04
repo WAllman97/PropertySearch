@@ -120,6 +120,16 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 4 Dec: Time ranges in viewing requests (migration 055)
+- **Buyer:** for each day picked, a "from" and "to" time, e.g. Thu 11am to 3pm. The defaults are 11am–3pm at weekends and 5:30–8pm on weekdays, and "only then" gives one exact time.
+- **Agent:** the email shows each range as one button. On the reply page the agent picks the exact time in it, every 15 minutes, leaving room for the whole viewing.
+- **Data:** `viewing_requests.option_ends` holds an end for each option, or null for an exact time. Requests with only exact times still work before 055 is run.
+- **Also fixed:**
+  - "Send again" never showed, because buyers can't read request links. It now gets the link from `my_request_link`, only for the household's own request sent without an agent email.
+  - Office names no longer give a "Hi Hamptons,," greeting.
+  - Phone layout: dates no longer stretch a home's page, and Compare fits two homes.
+- **To do:** run 055 before pushing the app.
+
 ### 4 Dec: Requests buyers send themselves (migration 054)
 - **Buyer:** with no agent email, the ready request has one main button, **Copy message and open Rightmove** (or Zoopla or OnTheMarket). It copies the message and opens the listing, so the buyer pastes it into the portal's "Email agent" box. Share and Copy stay as other options. Decided against ViewPal sending these by hand: too much manual work, and too easy to miss one.
 - **Tracking:** `viewing_requests.shared_via` / `shared_at` record how the buyer sent it (`mark_request_shared`).
