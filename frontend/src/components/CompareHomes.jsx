@@ -6,7 +6,8 @@ import { checklistSummary } from "./MustHaves";
 // Two or three saved homes side by side, to settle "which one?". Read-only:
 // changes are made on each home's own page (tap its photo). A real table, so
 // screen readers can read across a row; on a phone it scrolls sideways with
-// the row names pinned on the left.
+// the row names pinned on the left. Two homes fit the screen without
+// scrolling; a third scrolls sideways.
 
 const pounds = (price) => (price ? `£${Number(price).toLocaleString("en-GB")}` : "–");
 
@@ -63,7 +64,7 @@ function CompareHomes({ homes, mustHaves, checklists, offers, position, onBack, 
       </div>
 
       <div className="compare-scroll" tabIndex={0} aria-label="Homes side by side">
-        <table className="compare-table">
+        <table className={`compare-table compare-${homes.length}`}>
           <thead>
             <tr>
               <th scope="col">

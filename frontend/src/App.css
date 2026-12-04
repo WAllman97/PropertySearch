@@ -3951,6 +3951,99 @@ button.link-button:hover {
   color: var(--muted);
 }
 
+/* Phone: two homes fit side by side with no sideways scroll. The row names
+   get a narrow column and the homes share the rest; a third home scrolls. */
+@media (max-width: 560px) {
+  .compare-table {
+    table-layout: fixed;
+    font-size: 13px;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 7px 6px;
+    overflow-wrap: break-word;
+  }
+
+  .compare-table th[scope="row"],
+  .compare-table thead th:first-child {
+    width: 66px;
+    min-width: 66px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .compare-must-have th[scope="row"] {
+    padding-left: 10px;
+  }
+
+  .compare-table td {
+    min-width: 0;
+  }
+
+  .compare-table.compare-3,
+  .compare-table.compare-4 {
+    width: auto;
+  }
+
+  .compare-table.compare-3 td,
+  .compare-table.compare-3 thead th:not(:first-child),
+  .compare-table.compare-4 td,
+  .compare-table.compare-4 thead th:not(:first-child) {
+    width: 128px;
+    min-width: 128px;
+  }
+
+  .compare-photo img,
+  .compare-photo > span[aria-hidden="true"] {
+    aspect-ratio: 3 / 2;
+  }
+
+  .compare-address {
+    font-size: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .compare-table .total-cost-line {
+    font-size: 11px;
+    padding: 4px;
+  }
+
+  .compare-yes,
+  .compare-no,
+  .compare-unchecked {
+    font-size: 15px;
+  }
+
+  /* Commute as plain lines, not a boxed card, inside a narrow cell. */
+  .compare-table .commute-summary {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .compare-table .commute-results {
+    gap: 2px;
+    margin: 0;
+  }
+
+  .compare-table .commute-results span {
+    font-size: 12px;
+    font-weight: 700;
+    gap: 3px;
+  }
+
+  .compare-table .commute-message,
+  .compare-table .commute-empty {
+    font-size: 11px;
+    margin: 2px 0 0;
+  }
+}
+
 /* ============================================================================
    One Notes box on a saved home (HistoryView.jsx), saved as you type.
 ============================================================================ */
