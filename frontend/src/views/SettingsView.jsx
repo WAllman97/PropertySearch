@@ -322,7 +322,7 @@ function SettingsView({ user, focusSection, onFocused, onLogOut, isAgent = false
         )}
         {row(
           "account",
-          "Signed in",
+          "Log out or delete account",
           <div className="settings-account">
             {onLogOut && (
               <button type="button" className="secondary-button" onClick={onLogOut}>

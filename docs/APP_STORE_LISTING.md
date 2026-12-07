@@ -47,10 +47,11 @@ privacy answers with what the app actually does.
   >
   > Agent login: (email) / (password)
   >
-  > Things to try as the buyer: Settings → "Where you are" pauses the search
+  > Things to try as the buyer: Settings → Search status pauses the search
   > or marks "Found somewhere", which every agent the buyer deals with sees
-  > at once; Settings → Agents chooses what each agent can see and send.
-  > As the agent: the card at the top shows the time the app has saved.
+  > at once; Settings → What agents see chooses what each agent can see and
+  > send. As the agent: the card at the top of Today shows the time the app
+  > has saved.
   >
   > Built for iPhone, not just a website: phone notifications (new matching
   > homes, viewing reminders, bookings, agents' price cuts and offer
@@ -62,8 +63,8 @@ privacy answers with what the app actually does.
   > New accounts confirm their email address before first log-in (the demo
   > accounts are already confirmed). Estate agents need a sign-up code from
   > us, so please use the demo agent rather than signing up. Account
-  > deletion: Settings → Delete Account (buyers), bottom of the agent page
-  > (agents).
+  > deletion: buyers, Settings → "Log out or delete account" → "Delete my
+  > account"; agents, the Settings tab → "Delete my account" at the bottom.
   >
   > Listing details: agents enter their own listings. When a buyer pastes a
   > link to a home on another website, the app shows only that page's
@@ -177,7 +178,7 @@ on each build.
 ## Screenshots (App Store only, not TestFlight)
 
 Ready to upload: `docs/app-store/screenshots/` (ten iPhone 6.9" images,
-1320 × 2868, in upload order; retaken 26 Nov 2026 with the ViewPal name, and 02 and 09 again on 7 Dec for the day strip and listing tiles). Drag them into App Store Connect → your app
+1320 × 2868, in upload order; retaken 26 Nov 2026 with the ViewPal name, and 02, 06, 07, 09 and 10 again on 7 Dec for the day strip, listing tiles and the regrouped Settings). Drag them into App Store Connect → your app
 → the version → iPhone 6.9" Display. Apple scales them for smaller iPhones.
 
 They show the demo accounts. Photos are from Unsplash (free for commercial

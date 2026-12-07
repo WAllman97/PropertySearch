@@ -42,8 +42,8 @@ function SupportPage() {
         </p>
         <h4>How do I delete my account?</h4>
         <p>
-          Buyers: Settings, then Delete Account. Agents: Delete account at the bottom of the agent
-          page.
+          Buyers: Settings, then "Log out or delete account", then "Delete my account". Agents: the
+          Settings tab, then "Delete my account" at the bottom.
         </p>
       </section>
 

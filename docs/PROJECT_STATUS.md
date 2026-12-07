@@ -130,7 +130,16 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
   - Both demo accounts are confirmed and have data. Re-run seed-demo on submission day, because the dates are relative.
   - App Privacy answers still match: the newer features (viewing requests, agent directory) add no new data types.
 - **iPhone plan card:** it now shows only the plan's status. No prices, subscribe or manage steps, and no "sign in on the website to subscribe" line (guideline 3.1.1).
-- **Screenshots:** 02 (booking, now the day strip) and 09 (agent listings, now tiles) retaken 7 Dec from the seed's demo data rendered locally, without signing in. The other eight still match the app.
+- **Screenshots:** 02 (booking), 06, 07 and 10 (Settings, regrouped since 26 Nov) and 09 (agent listing tiles) retaken 7 Dec from the seed's demo data rendered locally, without signing in. All ten match the app.
+- **Account deletion easier to find:** the buyer's Settings row "Signed in" is now "Log out or delete account". The review notes, support page and privacy policy now give the current paths (they still said "Settings → Delete Account" and "Where you are").
+- **Tested locally on demo data (7 Dec):**
+  - sign-up through to "Check your inbox", and the log-in error
+  - booking a viewing (correct request), save-a-link (details, save, commute)
+  - household invite link, and account deletion (confirm step, then the delete call)
+  - Settings, agent Listings, Today and Calendar at phone width
+  - builds, all 12 API functions, and the backend jobs compile
+  - iPhone project: permission texts, export flag, icon, share extension, iPhone only
+  - Not testable here: real email, push, and the live database; check those in TestFlight.
 
 ### 1.1 (after the App Store release)
 Non-blockers from testing go here; only crashes and broken sign-up, log-in, household join, save-a-link, booking or push are fixed before 1.0.
