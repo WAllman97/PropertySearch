@@ -57,7 +57,7 @@ privacy answers with what the app actually does.
   > homes, viewing reminders, bookings, agents' price cuts and offer
   > answers); a Share-sheet extension to save a home from Safari or any
   > property app; links in our emails open straight in the app (universal
-  > links); viewings go into the iPhone Calendar from the share sheet; and
+  > links); "Add to calendar" opens the iPhone's own New Event screen, filled in; and
   > a phone-first calendar and layout.
   >
   > New accounts confirm their email address before first log-in (the demo
