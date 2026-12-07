@@ -1,4 +1,5 @@
 import "./AgentPortal.css";
+import { COMPANY_LINE } from "../lib/company";
 
 // Public support page: /support. App Store Connect needs a support URL.
 const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || "[contact email]";
@@ -49,6 +50,7 @@ function SupportPage() {
       <p className="muted">
         <a href="/privacy">Privacy policy</a>
       </p>
+      <p className="muted company-line">{COMPANY_LINE}</p>
     </div>
   );
 }

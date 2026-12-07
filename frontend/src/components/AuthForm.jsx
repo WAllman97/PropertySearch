@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabaseClient";
 import { apiUrl, siteUrl } from "../lib/platform";
 import { CheckYourEmail } from "./ConfirmEmail";
 import HumanCheck, { humanCheckOn } from "./HumanCheck";
+import { COMPANY_LINE } from "../lib/company";
 
 // Has anyone logged in on this device before? Then open on Log In; a new
 // person (most App Store downloads) gets Create account first. Set by App.jsx
@@ -351,6 +352,7 @@ function AuthForm({ invite = null, agentInvite = null }) {
         Estate agent? <a href="/agent">Sign in or sign up here</a> ·{" "}
         <a href="/privacy">Privacy</a>
       </p>
+      <p className="muted company-line">{COMPANY_LINE}</p>
     </div>
   );
 }
