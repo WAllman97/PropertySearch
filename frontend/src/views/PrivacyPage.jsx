@@ -192,9 +192,9 @@ function PrivacyPage() {
         <h3>Keeping and deleting it</h3>
         <p>
           We keep your data while you have an account. You can delete your account in the app at
-          any time. Buyers: Settings, then Delete Account. This removes your login, and when the
+          any time. Buyers: Settings, then "Log out or delete account". This removes your login, and when the
           last person leaves a household, its properties, notes, searches and buying position too.
-          Agents: Delete account at the bottom of the agent page, which removes their profile,
+          Agents: the Settings tab, then "Delete my account" at the bottom, which removes their profile,
           listings and viewing times and tells buyers with upcoming viewings. You can also ask us
           to delete your data, or for a copy of it, by emailing {CONTACT_EMAIL}.
         </p>
