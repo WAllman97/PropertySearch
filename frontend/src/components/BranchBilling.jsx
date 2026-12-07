@@ -173,6 +173,30 @@ export default function BranchBilling() {
     summary = <p>Your branch is on the pilot: no charge yet.</p>;
   }
 
+  // The iPhone app shows where the plan stands and nothing else: no prices,
+  // no subscribe or manage steps, and no pointing to the website to pay
+  // (App Store guideline 3.1.1). Billing stays on the website.
+  if (isNativeApp) {
+    const trialEnded = billing.plan === "trial" && billing.trialEndsAt && new Date(billing.trialEndsAt) < new Date();
+    summary = (
+      <p>
+        {paying && billing.status === "past_due"
+          ? "There's a problem with your branch's last payment."
+          : paying
+            ? billing.cancelling
+              ? `Your branch's plan is active until ${dateText(billing.renewsOn)}.`
+              : "Your branch's plan is active."
+            : billing.plan === "trial"
+              ? trialEnded
+                ? "Your branch's free trial has ended."
+                : `Free trial until ${dateText(billing.trialEndsAt)}.`
+              : billing.plan === "cancelled"
+                ? "Your branch's plan has ended."
+                : "Your branch is on the pilot: no charge yet."}
+      </p>
+    );
+  }
+
   return (
     <section className="card agent-billing">
       <h3>Your plan</h3>
@@ -210,9 +234,8 @@ export default function BranchBilling() {
       )}
 
       {!paying &&
-        (isNativeApp ? (
-          <p className="muted">To subscribe, sign in to your agent page on the ViewPal website.</p>
-        ) : billing.founderOffer && !showStandard ? null : (
+        !isNativeApp &&
+        (billing.founderOffer && !showStandard ? null : (
           <>
             <div className="agent-billing-options" role="radiogroup" aria-label="How often to pay">
               {ORDER.map((key) => (

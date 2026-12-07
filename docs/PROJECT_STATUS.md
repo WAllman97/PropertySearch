@@ -120,6 +120,23 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
      - `TURNSTILE_SECRET_KEY` = the secret key
   4. Redeploy. Both keys are needed together: the site key is built into the page.
 
+### 7 Dec: App Store 1.0 release prep
+- **Target:** submit 14–16 Dec under Will's individual Apple account (D-U-N-S still pending), UK only, free, no in-app purchases.
+- **Company details:** VIEWPAL LTD, company number 17608989, registered office 5 The Green, Diseworth, DE74 2QN (no county, as Will confirmed), ICO registration ZC318788. They're kept in `frontend/src/lib/company.js` and used by the privacy policy and the footers. There's no terms page, so Apple's standard licence agreement applies.
+- **Pre-submission check:**
+  - Export compliance flag set (`ITSAppUsesNonExemptEncryption` NO).
+  - Version 1.0; the build number comes from the workflow date.
+  - Account deletion is in place for buyers and agents.
+  - Both demo accounts are confirmed and have data. Re-run seed-demo on submission day, because the dates are relative.
+  - App Privacy answers still match: the newer features (viewing requests, agent directory) add no new data types.
+- **iPhone plan card:** it now shows only the plan's status. No prices, subscribe or manage steps, and no "sign in on the website to subscribe" line (guideline 3.1.1).
+- **Screenshots:** 02 (booking) and 09 (agent listings) show the old layouts. Retake all ten after re-seeding; `shoot.mjs` signs in as the demo accounts, so Will runs it.
+
+### 1.1 (after the App Store release)
+Non-blockers from testing go here; only crashes and broken sign-up, log-in, household join, save-a-link, booking or push are fixed before 1.0.
+- Long saved values (address, photo link) in the agent's Edit details boxes scroll inside the box on a phone; a taller box would read better.
+- Move the repo out of the SharePoint folder (after submission).
+
 ### 4 Dec: Time ranges in viewing requests (migration 055)
 - **Buyer:** for each day picked, a "from" and "to" time, e.g. Thu 11am to 3pm. The defaults are 11am–3pm at weekends and 5:30–8pm on weekdays, and "only then" gives one exact time.
 - **Agent:** the email shows each range as one button. On the reply page the agent picks the exact time in it, every 15 minutes, leaving room for the whole viewing.
