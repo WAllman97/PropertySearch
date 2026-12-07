@@ -5,6 +5,7 @@ import BookingRequests from "../components/BookingRequests";
 import LoadError from "../components/LoadError";
 import { ViewingChecklist } from "../components/MustHaves";
 import ViewingDayCard, { directionsUrl, isViewingDay, useMinuteClock } from "../components/ViewingDayCard";
+import { addToPhoneCalendar } from "../lib/calendar";
 import { friendlyError } from "../lib/errors";
 import { LONDON, londonDay } from "../lib/londonTime";
 
@@ -378,9 +379,27 @@ function useIsPhone() {
   return isPhone;
 }
 
-// "Add to calendar": on an iPhone the share sheet can hand the invite to the
-// Calendar app; elsewhere it downloads the .ics file.
+// "Add to calendar": in the iPhone app, the phone's own New Event screen,
+// filled in. On the website (or an older app build), the share sheet can
+// hand the .ics invite on; otherwise the file downloads.
 async function addToCalendar(viewing) {
+  const property = viewing.properties;
+  const start = new Date(viewing.viewing_datetime);
+  try {
+    const result = await addToPhoneCalendar({
+      title: `Viewing: ${property?.address || "Property"}`,
+      start,
+      end: new Date(start.getTime() + 45 * 60 * 1000),
+      location: property?.address,
+      notes: [viewing.estate_agent, viewing.estate_agent_phone].filter(Boolean).join("\n"),
+      url: property?.listing_url,
+      alarmMinutes: 60,
+    });
+    if (result !== "unavailable") return;
+  } catch (error) {
+    window.alert(error.message);
+    return;
+  }
   const file = buildIcsFile(viewing);
   try {
     if (navigator.canShare?.({ files: [file] })) {

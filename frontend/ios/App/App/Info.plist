@@ -26,6 +26,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCalendarsUsageDescription</key>
+	<string>ViewPal adds your viewings to your calendar when you ask it to.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>ViewPal uses the camera so you can take photos at a viewing and keep them with that home.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
