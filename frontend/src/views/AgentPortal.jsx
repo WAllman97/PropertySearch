@@ -20,6 +20,7 @@ import BranchBilling, { cameBackFromStripe } from "../components/BranchBilling";
 import BuyerDemand from "../components/BuyerDemand";
 import ValuationLeads from "../components/ValuationLeads";
 import { FEEDBACK_ORDER, FEEDBACK_TEXT, feedbackLine, vendorSummary } from "../lib/feedback";
+import { COMPANY_LINE } from "../lib/company";
 
 // Estate agent area at /agent: sign up or log in, add listings, publish
 // viewing times, and see who has booked. Agents are separate accounts from
@@ -3777,6 +3778,7 @@ function AgentPortal() {
       </main>
       <footer className="app-footer muted">
         <a href="/privacy">Privacy policy</a>
+        <p className="company-line">{COMPANY_LINE}</p>
       </footer>
     </div>
   );

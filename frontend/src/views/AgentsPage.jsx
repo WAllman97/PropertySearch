@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiUrl } from "../lib/platform";
 import "./AgentPortal.css";
+import { COMPANY_LINE } from "../lib/company";
 
 // Public page for estate agents: /agents. What they get, how it works, and
 // how to join (agents sign up at /agent with their agency's code).
@@ -257,6 +258,7 @@ function AgentsPage() {
         <a href="/privacy">Privacy policy</a> · <a href="/support">Help</a> ·{" "}
         <a href="/">For buyers</a>
       </p>
+      <p className="muted company-line">{COMPANY_LINE}</p>
     </div>
   );
 }
