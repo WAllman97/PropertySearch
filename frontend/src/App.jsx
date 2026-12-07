@@ -1,16 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ConfirmEmailPage } from "./components/ConfirmEmail";
 import { onSharedLink } from "./lib/sharedLinks";
-import ViewingRequestPage from "./views/ViewingRequestPage";
-import OfferConfirmPage from "./views/OfferConfirmPage";
-import SellerReportPage from "./views/SellerReportPage";
-import SuggestedTimePage from "./views/SuggestedTimePage";
 import { arrivedFromPasswordReset, supabase } from "./lib/supabaseClient";
 import AuthForm, { SEEN_ACCOUNT_KEY } from "./components/AuthForm";
 import SetNewPasswordForm from "./components/SetNewPasswordForm";
 import JoinHousehold from "./components/JoinHousehold";
-import ResetPasswordPage from "./views/ResetPasswordPage";
-import UnsubscribePage from "./views/UnsubscribePage";
 
 import DashboardView from "./views/DashboardView";
 import HistoryView from "./views/HistoryView";
@@ -18,14 +12,22 @@ import SettingsView from "./views/SettingsView";
 import PropertiesView from "./views/PropertiesView";
 import NavigationTabs from "./components/NavigationTabs";
 import CalendarView from "./views/CalendarView";
-import BookingPage from "./views/BookingPage";
-import AgentPortal from "./views/AgentPortal";
-import PublicViewingPage from "./views/PublicViewingPage";
-import PrivacyPage from "./views/PrivacyPage";
-import SupportPage from "./views/SupportPage";
-import AgentsPage from "./views/AgentsPage";
-// Loaded only when someone opens /admin, not shipped to every visitor.
+// Pages people reach from a link (emails, agents' booking links, /agent,
+// /admin) load only when opened, so the buyer app and every emailed link
+// start faster, especially on mobile data.
 const AdminPage = lazy(() => import("./views/AdminPage"));
+const ViewingRequestPage = lazy(() => import("./views/ViewingRequestPage"));
+const OfferConfirmPage = lazy(() => import("./views/OfferConfirmPage"));
+const SellerReportPage = lazy(() => import("./views/SellerReportPage"));
+const SuggestedTimePage = lazy(() => import("./views/SuggestedTimePage"));
+const ResetPasswordPage = lazy(() => import("./views/ResetPasswordPage"));
+const UnsubscribePage = lazy(() => import("./views/UnsubscribePage"));
+const BookingPage = lazy(() => import("./views/BookingPage"));
+const AgentPortal = lazy(() => import("./views/AgentPortal"));
+const PublicViewingPage = lazy(() => import("./views/PublicViewingPage"));
+const PrivacyPage = lazy(() => import("./views/PrivacyPage"));
+const SupportPage = lazy(() => import("./views/SupportPage"));
+const AgentsPage = lazy(() => import("./views/AgentsPage"));
 import {
   dismissPushOffer,
   enablePush,
@@ -81,6 +83,14 @@ function getInitialView() {
 }
 
 function App() {
+  return (
+    <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
+      <Page />
+    </Suspense>
+  );
+}
+
+function Page() {
   const bookingSlug = getBookingSlug();
 
   if (bookingSlug) {
@@ -147,11 +157,7 @@ function App() {
     return <SupportPage />;
   }
   if (/^\/admin\/?$/.test(window.location.pathname)) {
-    return (
-      <Suspense fallback={null}>
-        <AdminPage />
-      </Suspense>
-    );
+    return <AdminPage />;
   }
 
   // Public page for estate agents explaining the product.
@@ -365,7 +371,11 @@ function MainApp() {
               />
             )}
             {activeView === "calendar" && (
-              <CalendarView onOpenNotes={openNotes} onOpenSettings={() => openSettings("musthaves")} />
+              <CalendarView
+                onOpenNotes={openNotes}
+                onOpenSettings={() => openSettings("musthaves")}
+                onOpenWatchlist={() => setActiveView("history")}
+              />
             )}
             {activeView === "history" && (
               <HistoryView

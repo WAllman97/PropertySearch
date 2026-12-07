@@ -23,6 +23,7 @@ import { buildIcs, emailLayout, escapeHtml, sendEmail } from "./email.js";
 import { formatLondon, londonParts } from "./time.js";
 import { detailRow } from "./viewings.js";
 import { sendToUsers } from "./push.js";
+import { noteFailure } from "./failures.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -354,23 +355,25 @@ export async function handleRequest(req, res) {
     replyTo: user.email,
     subject: `Viewing request: ${property.address}`,
     html: emailLayout(
-      "Viewing request",
+      "Pick a time for this viewing",
       `<p style="margin:0 0 12px;">${agentFirstName(agentName) ? `Hi ${escapeHtml(agentFirstName(agentName))}, ` : ""}${escapeHtml(buyerName)} would like to view
       <a href="${escapeHtml(property.listing_url)}" style="color:#223a33;font-weight:bold;">${escapeHtml(property.address)}</a>.</p>
       ${positionLine ? `<p style="margin:0 0 12px;padding:8px 12px;background:#f3f7f5;border-radius:8px;font-size:14px;">Buyer's position: ${escapeHtml(positionLine)}</p>` : ""}
       ${message ? `<p style="margin:0 0 12px;font-style:italic;">“${escapeHtml(message)}”</p>` : ""}
-      <p style="margin:0 0 8px;">Times that suit them (${duration} minutes)${optionEnds ? ", any time in a range" : ""}:</p>
+      <p style="margin:0 0 8px;"><strong>Tap the time that suits you</strong> (${duration} minutes${optionEnds ? ", any time in a range" : ""}). No account or log-in needed.</p>
       <p style="margin:0 0 8px;">${labels.map((label, i) => button(`${page}?pick=${i}`, label)).join("")}</p>
       <p style="margin:0 0 16px;">${button(page, "Suggest another time", false)}</p>
-      <p style="margin:0 0 4px;font-size:13px;color:#6b7280;">Tap a time to confirm it on the next page${optionEnds ? " (for a range, you pick the exact time there)" : ""}. Once confirmed, you both get a calendar invite.
+      <p style="margin:0 0 4px;font-size:13px;color:#6b7280;">You confirm it on the next page${optionEnds ? " (for a range, you pick the exact time there)" : ""}, and you both get a calendar invite.
       Or reply to this email to reach ${escapeHtml(buyerName)} directly.</p>
       <hr style="border:0;border-top:1px solid #e4ddd2;margin:16px 0;">
-      <p style="margin:0;font-size:12px;color:#9a9186;">Sent by ViewPal for a buyer viewing homes you're marketing. Agents on ViewPal publish their viewing times once and buyers book themselves:
+      <p style="margin:0;font-size:12px;color:#9a9186;">Sent by ViewPal for a buyer viewing a home you're marketing.
+      Agents on ViewPal publish their viewing times once, and buyers who have shared their position book straight in, with no back-and-forth:
       <a href="${escapeHtml(appBaseUrl(req))}/agents" style="color:#9a9186;">see how it works</a>.
       Don't want these? <a href="${escapeHtml(page)}?stop=1" style="color:#9a9186;">Stop requests to this address</a>.</p>`
     ),
   });
 
+  if (sent?.sent === false) await noteFailure("request_email", "Viewing request email to the agent not sent");
   return res.status(200).json({ success: true, requestId: request.id, emailed: sent?.sent !== false });
 }
 

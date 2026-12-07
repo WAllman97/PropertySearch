@@ -20,7 +20,8 @@
 // Free trials from a buyer's invite (migration 034) are actions on this
 // route too, handled in _lib/agent-trials.js (see the list there):
 // send_invite, request_invite, invite_lookup (or GET ?invite=),
-// invite_signup, invite_opt_out, add_code, request_code, admin_code_email.
+// invite_signup, invite_opt_out, add_code, request_code, admin_code_email,
+// request_access (an agent with no code or account asks for one, from /agents).
 // Setup calls with ViewPal (migration 038) too, in _lib/setup-calls.js:
 // call_slots, book_call, cancel_call, admin_cancel_call, admin_call_status.
 // The monthly branch report (migration 040) too, in _lib/monthly-report.js:
@@ -50,6 +51,7 @@ import {
   handleInviteLookup,
   handleInviteOptOut,
   handleInviteSignup,
+  handleRequestAccess,
   handleRequestCode,
   handleRequestInvite,
   handleSendInvite,
@@ -63,6 +65,7 @@ import {
   handleCallSlots,
   handleCancelCall,
 } from "./_lib/setup-calls.js";
+import { noteFailure } from "./_lib/failures.js";
 
 export default withCors(handler);
 
@@ -180,6 +183,7 @@ async function handler(req, res) {
   if (body.action === "invite_opt_out") return handleInviteOptOut(req, res, body);
   if (body.action === "add_code") return handleAddCode(req, res, body);
   if (body.action === "request_code") return handleRequestCode(req, res, body);
+  if (body.action === "request_access") return handleRequestAccess(req, res, body);
   if (body.action === "admin_code_email") return handleAdminCodeEmail(req, res, body);
   if (body.action === "call_slots") return handleCallSlots(req, res, body);
   if (body.action === "book_call") return handleBookCall(req, res, body);
@@ -259,7 +263,10 @@ async function handler(req, res) {
   if (error || !data?.user) {
     await releaseCode();
     const exists = /already|registered|exists/i.test(error?.message || "");
-    if (!exists) console.error("Agent sign-up failed:", error);
+    if (!exists) {
+      console.error("Agent sign-up failed:", error);
+      await noteFailure("signup", error);
+    }
     return res.status(exists ? 409 : 500).json({
       error: exists
         ? "There's already an account with that email. Log in instead."
@@ -288,6 +295,7 @@ async function handler(req, res) {
     console.error("Agent confirmation email failed:", sendError);
     emailed = false;
   }
+  if (!emailed) await noteFailure("signup_email", "Agent confirmation email not sent");
 
   return res.status(200).json({ success: true, confirmEmail: true, emailed });
 }

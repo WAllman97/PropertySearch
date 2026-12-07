@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiUrl } from "../lib/platform";
 import "./AgentPortal.css";
 import { COMPANY_LINE } from "../lib/company";
+import HumanCheck, { humanCheckOn } from "../components/HumanCheck";
 
 // Public page for estate agents: /agents. What they get, how it works, and
 // how to join (agents sign up at /agent with their agency's code).
@@ -167,6 +168,111 @@ function BuyerDemandLookup() {
   );
 }
 
+// "Request access": an agent with no code sends their details to us, and we
+// reply with their branch's code (api/agent-signup.js, request_access).
+function RequestAccess({ mailto }) {
+  const [form, setForm] = useState({ name: "", agency: "", branch: "", email: "", phone: "", people: "", website: "" });
+  const [state, setState] = useState("idle"); // idle | sending | sent
+  const [error, setError] = useState("");
+  const [humanToken, setHumanToken] = useState("");
+  const [humanReset, setHumanReset] = useState(0);
+  const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  async function submit(event) {
+    event.preventDefault();
+    setState("sending");
+    setError("");
+    try {
+      const response = await fetch(apiUrl("/api/agent-signup"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request_access", ...form, humanToken: humanToken || undefined }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Your request didn't send. Please try again.");
+      setState("sent");
+    } catch (err) {
+      setError(err.message);
+      setState("idle");
+      setHumanReset((n) => n + 1);
+    }
+  }
+
+  if (state === "sent") {
+    return (
+      <p className="agents-request-sent" role="status">
+        <strong>Thanks, {form.name.split(" ")[0]}.</strong> We'll email your branch's code to{" "}
+        {form.email}, usually the same working day.
+      </p>
+    );
+  }
+
+  return (
+    <form className="booking-form agents-request" onSubmit={submit}>
+      <div className="booking-form-grid">
+        <label>
+          Your name *
+          <input required maxLength={100} autoComplete="name" value={form.name} onChange={update("name")} />
+        </label>
+        <label>
+          Work email *
+          <input
+            required
+            type="email"
+            maxLength={254}
+            autoComplete="email"
+            value={form.email}
+            onChange={update("email")}
+          />
+        </label>
+        <label>
+          Agency *
+          <input required maxLength={100} autoComplete="organization" value={form.agency} onChange={update("agency")} />
+        </label>
+        <label>
+          Branch
+          <input maxLength={100} placeholder="e.g. Wandsworth" value={form.branch} onChange={update("branch")} />
+        </label>
+        <label>
+          Phone
+          <input type="tel" maxLength={40} autoComplete="tel" value={form.phone} onChange={update("phone")} />
+        </label>
+        <label>
+          How many people need access
+          <input inputMode="numeric" maxLength={4} placeholder="e.g. 3" value={form.people} onChange={update("people")} />
+        </label>
+      </div>
+      {/* Honeypot: hidden from people, filled in by some bots. */}
+      <input
+        className="visually-hidden"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        value={form.website}
+        onChange={update("website")}
+      />
+      <HumanCheck onToken={setHumanToken} resetKey={humanReset} />
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        className="primary-button"
+        disabled={state === "sending" || (humanCheckOn && !humanToken)}
+      >
+        {state === "sending" ? "Sending..." : "Request access"}
+      </button>
+      {mailto && (
+        <p className="muted">
+          Or <a href={mailto}>email us</a>.
+        </p>
+      )}
+    </form>
+  );
+}
+
 function AgentsPage() {
   const mailto = CONTACT_EMAIL
     ? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
@@ -231,15 +337,10 @@ function AgentsPage() {
         <h2>Get your branch's code</h2>
         <p>
           Sign-up is by invitation so buyers only ever see real agents' times. Each branch gets
-          its own code for the number of people who need access.
+          its own code for the number of people who need access. Tell us who you are and we'll
+          email yours.
         </p>
-        {mailto ? (
-          <a className="primary-button" href={mailto}>
-            Email us for a code
-          </a>
-        ) : (
-          <p className="muted">Ask the person who told you about ViewPal for your code.</p>
-        )}
+        <RequestAccess mailto={mailto} />
       </section>
 
       <section className="card">

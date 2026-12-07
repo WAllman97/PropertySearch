@@ -37,6 +37,7 @@ import {
   handleRequestOptOut,
   handleRespondRequest,
 } from "./_lib/viewing-requests.js";
+import { noteFailure } from "./_lib/failures.js";
 
 const MAX_BOOKINGS_PER_DAY = 20;
 
@@ -94,6 +95,7 @@ async function handleBook(req, res) {
       return res.status(status).json({ error: message });
     }
     console.error("book_viewing failed:", error);
+    await noteFailure("booking", error);
     return res.status(500).json({ error: "Could not book that viewing. Please try again." });
   }
 

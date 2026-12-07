@@ -616,6 +616,35 @@ function useMatchCount(row) {
   return count;
 }
 
+// A one-line box that grows to show all of a long value (an address, a
+// photo link) instead of scrolling it sideways on a phone. Enter doesn't add
+// a line: these are single values.
+function GrowingField({ onChange, ...props }) {
+  const ref = useRef(null);
+  const fit = () => {
+    const box = ref.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight + 2}px`;
+  };
+  useEffect(fit, [props.value]);
+  return (
+    <textarea
+      {...props}
+      ref={ref}
+      rows={1}
+      className="grow-field"
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.preventDefault();
+      }}
+      onChange={(event) => {
+        event.target.value = event.target.value.replace(/[\r\n]+/g, " ");
+        onChange(event);
+      }}
+    />
+  );
+}
+
 function ListingForm({ agentId, listing, onSaved, onCancel }) {
   const [form, setForm] = useState(listing ? listingToForm(listing) : EMPTY_LISTING);
   const [error, setError] = useState("");
@@ -844,9 +873,9 @@ function ListingForm({ agentId, listing, onSaved, onCancel }) {
         {form.image_url && /^https:\/\//i.test(form.image_url) && (
           <img className="save-link-photo agent-wide" src={form.image_url} alt="" />
         )}
-        <label>
+        <label className="agent-wide">
           Address *
-          <input required maxLength={200} value={form.address} onChange={update("address")} />
+          <GrowingField required maxLength={200} value={form.address} onChange={update("address")} />
         </label>
         <label>
           Postcode *
@@ -895,8 +924,11 @@ function ListingForm({ agentId, listing, onSaved, onCancel }) {
         {(listing || !form.image_url) && (
           <label className="agent-wide">
             Main photo link
-            <input
-              type="url"
+            <GrowingField
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="The photo's web address"
               value={form.image_url}
               onChange={update("image_url")}
@@ -905,7 +937,7 @@ function ListingForm({ agentId, listing, onSaved, onCancel }) {
         )}
         <label className="agent-wide">
           Note for buyers
-          <input
+          <GrowingField
             maxLength={500}
             placeholder="e.g. Street parking only"
             value={form.notes}
@@ -2500,7 +2532,7 @@ function mapsUrl(listing) {
   return where ? `https://maps.apple.com/?q=${encodeURIComponent(where)}` : "";
 }
 
-function AgentCalendar({ listings, slots, bookingsBySlot, positions, timeOff, feedbackFor, onOpen }) {
+function AgentCalendar({ listings, slots, bookingsBySlot, positions, timeOff, feedbackFor, onOpen, onGo }) {
   const [showFree, setShowFree] = useState(false);
   const now = Date.now();
   const listingById = Object.fromEntries(listings.map((l) => [l.id, l]));
@@ -2599,8 +2631,19 @@ function AgentCalendar({ listings, slots, bookingsBySlot, positions, timeOff, fe
           <p className="muted">
             {freeCount
               ? "Buyers book your free times from the listing or a match email. Bookings show up here."
-              : "Set your viewing hours in Settings, or add times to a listing, and buyers can book straight in."}
+              : listings.length
+                ? "Set your viewing hours and buyers can book straight in."
+                : "Add a listing and set your viewing hours, and buyers can book straight in."}
           </p>
+          {!freeCount && onGo && (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => onGo(listings.length ? "agent-hours" : "agent-add-listing")}
+            >
+              {listings.length ? "Set viewing hours" : "Add a listing"}
+            </button>
+          )}
         </div>
       ) : (
         days.map((day) => {
@@ -3506,6 +3549,7 @@ function AgentDashboard({ agent, email, view, setView, isBuyer, onLogOut, onAgen
             timeOff={timeOff}
             feedbackFor={feedbackFor}
             onOpen={setSheet}
+            onGo={goTo}
           />
         </div>
       )}

@@ -28,6 +28,7 @@ import { requireHouseholdUser, requireUser, supabaseAdmin } from "./household.js
 import { appBaseUrl } from "./booking.js";
 import { emailLayout, escapeHtml, sendEmail } from "./email.js";
 import { sendConfirmEmail } from "./confirm-email.js";
+import { underAddressLimit, verifyHuman } from "./bot-check.js";
 
 // --- Shared with the code sign-up in agent-signup.js ---------------------------------
 
@@ -693,6 +694,56 @@ export async function handleRequestCode(req, res, body) {
     if (result?.sent === false) console.error("Code request email not sent (request saved).");
   }
   return res.status(200).json({ success: true, requested: true });
+}
+
+// "Request access" on /agents, for an agent with no code and no account:
+// their details go to us by email (reply-to them) and we send a code, usually
+// the same day. Nothing is saved. Anyone can send it, so it has the robot
+// check on the website and a few per network address an hour.
+export async function handleRequestAccess(req, res, body) {
+  if (body.website) return res.status(200).json({ success: true }); // honeypot
+  const details = {
+    name: clean(body.name, 100),
+    agency: clean(body.agency, 100),
+    branch: clean(body.branch, 100),
+    email: clean(body.email, 254).toLowerCase(),
+    phone: clean(body.phone, 40),
+    people: clean(String(body.people ?? ""), 10),
+  };
+  if (!details.name || !details.agency || !EMAIL_RE.test(details.email)) {
+    return res.status(400).json({ error: "Add your name, agency and work email." });
+  }
+  if (body.humanToken && !(await verifyHuman(req, body.humanToken))) {
+    return res.status(400).json({ error: "We couldn't confirm you're not a robot. Please try again." });
+  }
+  if (!(await underAddressLimit(req, "access_request", 3, 60))) {
+    return res.status(429).json({ error: `Too many requests from here. Please email ${CONTACT_EMAIL}.` });
+  }
+  const rows = [
+    ["Name", details.name],
+    ["Agency", details.agency],
+    ["Branch", details.branch],
+    ["People", details.people],
+    ["Phone", details.phone],
+    ["Email", details.email],
+  ]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#6b7280;">${k}</td><td>${escapeHtml(v)}</td></tr>`)
+    .join("");
+  const result = await sendEmail({
+    to: process.env.ADMIN_EMAIL || CONTACT_EMAIL,
+    replyTo: details.email,
+    subject: `Access request: ${[details.agency, details.branch].filter(Boolean).join(" · ")}`,
+    html: emailLayout(
+      "An agent wants to join ViewPal",
+      `<table style="border-collapse:collapse;font-size:14px;margin:0 0 16px;">${rows}</table>
+      <p style="margin:0;">Make a branch code on <a href="${escapeHtml(appBaseUrl(req))}/admin" style="color:#223a33;">/admin</a> and reply with it.</p>`
+    ),
+  });
+  if (result?.sent === false) {
+    return res.status(502).json({ error: `Your request didn't send. Please email ${CONTACT_EMAIL}.` });
+  }
+  return res.status(200).json({ success: true });
 }
 
 // After admin_make_trial_code on /admin: email the agent their code.
