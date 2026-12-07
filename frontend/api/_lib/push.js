@@ -11,6 +11,7 @@
 import crypto from "node:crypto";
 import http2 from "node:http2";
 import { supabaseAdmin } from "./household.js";
+import { noteFailure } from "./failures.js";
 
 const HOSTS = {
   production: "https://api.push.apple.com",
@@ -116,6 +117,7 @@ export async function sendToTokens(tokens, { title, body, url, data = {} }) {
           dead.push(token);
         } else {
           console.error(`APNs refused a push (${result.status} ${result.reason})`);
+          await noteFailure("push", `APNs ${result.status} ${result.reason || ""}`.trim());
         }
       })
     );

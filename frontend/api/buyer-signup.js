@@ -33,6 +33,7 @@ import { withCors } from "./_lib/cors.js";
 import { handleResendConfirmation, sendConfirmEmail } from "./_lib/confirm-email.js";
 import { agentFromInvite, claimBooking, claimSummary, guestBooking, setReferral } from "./_lib/buyer-referrals.js";
 import { botCheckEnabled, underAddressLimit, verifyHuman } from "./_lib/bot-check.js";
+import { noteFailure } from "./_lib/failures.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVITE_RE = /^[0-9a-f]{24}$/;
@@ -188,7 +189,10 @@ async function handlePost(req, res) {
 
   if (error || !data?.user) {
     const exists = /already|registered|exists/i.test(error?.message || "");
-    if (!exists) console.error("Buyer sign-up failed:", error);
+    if (!exists) {
+      console.error("Buyer sign-up failed:", error);
+      await noteFailure("signup", error);
+    }
     return res.status(exists ? 409 : 500).json({
       error: exists
         ? "There's already an account with that email. Log in instead."
@@ -252,6 +256,7 @@ async function handlePost(req, res) {
     console.error("Confirmation email failed:", sendError);
     emailed = false;
   }
+  if (!emailed) await noteFailure("signup_email", "Buyer confirmation email not sent");
 
   return res.status(200).json({ success: true, joined: Boolean(invite), confirmEmail: true, emailed, claimed });
 }

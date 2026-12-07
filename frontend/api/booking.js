@@ -11,6 +11,7 @@ import { emailLayout, escapeHtml, sendEmail } from "./_lib/email.js";
 import { formatLondon } from "./_lib/time.js";
 import { sendToUsers } from "./_lib/push.js";
 import { withCors } from "./_lib/cors.js";
+import { noteFailure } from "./_lib/failures.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_REQUESTS_PER_DAY = 30; // per buyer, protects them from form spam
@@ -133,6 +134,7 @@ async function handlePost(req, res) {
       return res.status(409).json({ error: "That time was just taken. Please pick another." });
     }
     console.error("booking insert failed:", error);
+    await noteFailure("booking", error);
     return res.status(500).json({ error: "Could not save your request" });
   }
 

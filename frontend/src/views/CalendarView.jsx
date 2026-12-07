@@ -6,6 +6,7 @@ import LoadError from "../components/LoadError";
 import { ViewingChecklist } from "../components/MustHaves";
 import ViewingDayCard, { directionsUrl, isViewingDay, useMinuteClock } from "../components/ViewingDayCard";
 import { addToPhoneCalendar } from "../lib/calendar";
+import { isNativeApp } from "../lib/platform";
 import { friendlyError } from "../lib/errors";
 import { LONDON, londonDay } from "../lib/londonTime";
 
@@ -216,7 +217,7 @@ function AgendaRow({ item, onOpen, showDate = false }) {
   );
 }
 
-function CalendarAgenda({ viewings, calls, onOpen, onOpenSettings, now }) {
+function CalendarAgenda({ viewings, calls, onOpen, onOpenSettings, onOpenWatchlist, now }) {
   const [showPast, setShowPast] = useState(false);
   const todayStart = londonDay(now);
   const items = agendaItems(viewings, calls);
@@ -330,6 +331,11 @@ function CalendarAgenda({ viewings, calls, onOpen, onOpenSettings, now }) {
             Book one from a home in your Watchlist, or tap "Book a viewing" in an agent's email. It
             shows up here with directions and the agent's number.
           </p>
+          {onOpenWatchlist && (
+            <button type="button" className="primary-button" onClick={onOpenWatchlist}>
+              Open your Watchlist
+            </button>
+          )}
         </div>
       ) : (
         days.map((day) => (
@@ -400,16 +406,43 @@ async function addToCalendar(viewing) {
     window.alert(error.message);
     return;
   }
+  // The website: Safari on an iPhone or iPad opens a calendar file shown as
+  // a page with its own "Add to Calendar" screen. Other iPhone browsers
+  // can't, so they get the share sheet; computers and Android download it.
+  // Inside the app (only if the New Event screen is missing from the build)
+  // never leave the page: the share sheet, as before.
   const file = buildIcsFile(viewing);
-  try {
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: file.name });
-      return;
-    }
-  } catch (error) {
-    if (error?.name === "AbortError") return;
+  if (!isNativeApp && isIosSafari()) {
+    window.location.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(await file.text())}`;
+    return;
   }
-  downloadIcsFile(viewing);
+  if (isIos()) {
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: file.name });
+        return;
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = file.name;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function isIos() {
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+function isIosSafari() {
+  return isIos() && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent);
 }
 
 function buildIcsFile(viewing) {
@@ -442,63 +475,7 @@ function buildIcsFile(viewing) {
   return new File([content], "viewing.ics", { type: "text/calendar" });
 }
 
-function downloadIcsFile(viewing) {
-  const property = viewing.properties;
-  const start = new Date(viewing.viewing_datetime);
-  const end = new Date(start.getTime() + 45 * 60 * 1000);
-
-  const formatIcsDate = (date) =>
-    date.toISOString().replace(/[-:]|\.\d{3}/g, "");
-
-  const escapeIcsText = (value) =>
-    String(value || "")
-      .replace(/\\/g, "\\\\")
-      .replace(/;/g, "\\;")
-      .replace(/,/g, "\\,")
-      .replace(/\n/g, "\\n");
-
-  const title = `Property viewing: ${property?.address || "Property"}`;
-  const description = [
-    `Estate agent: ${viewing.estate_agent || "Not added"}`,
-    `Agent phone: ${viewing.estate_agent_phone || "Not added"}`,
-    `Agent email: ${viewing.estate_agent_email || "Not added"}`,
-    "",
-    `Listing: ${property?.listing_url || ""}`,
-  ].join("\n");
-
-  const icsContent = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//ViewPal//Viewing Calendar//EN",
-    "BEGIN:VEVENT",
-    `UID:${viewing.id}@viewpal.app`,
-    `DTSTAMP:${formatIcsDate(new Date())}`,
-    `DTSTART:${formatIcsDate(start)}`,
-    `DTEND:${formatIcsDate(end)}`,
-    `SUMMARY:${escapeIcsText(title)}`,
-    `LOCATION:${escapeIcsText(property?.address || "")}`,
-    `DESCRIPTION:${escapeIcsText(description)}`,
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-
-  const blob = new Blob([icsContent], {
-    type: "text/calendar;charset=utf-8",
-  });
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = `property-viewing-${viewing.id}.ics`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-
-  URL.revokeObjectURL(url);
-}
-
-function CalendarView({ onOpenNotes, onOpenSettings }) {
+function CalendarView({ onOpenNotes, onOpenSettings, onOpenWatchlist }) {
   const [viewings, setViewings] = useState([]);
   const [bookingRequests, setBookingRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -709,6 +686,7 @@ function CalendarView({ onOpenNotes, onOpenSettings }) {
           calls={acceptedCalls}
           onOpen={setSelectedViewing}
           onOpenSettings={onOpenSettings}
+          onOpenWatchlist={onOpenWatchlist}
           now={now}
         />
       ) : (
@@ -878,14 +856,17 @@ function CalendarView({ onOpenNotes, onOpenSettings }) {
                 Add to calendar
               </button>
 
-              <a
-                className="secondary-button"
-                href={getGoogleCalendarLink(selectedViewing)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Google Calendar
-              </a>
+              {/* The app's "Add to calendar" opens the iPhone's own screen. */}
+              {!isNativeApp && (
+                <a
+                  className="secondary-button"
+                  href={getGoogleCalendarLink(selectedViewing)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Google Calendar
+                </a>
+              )}
 
               <button
                 type="button"

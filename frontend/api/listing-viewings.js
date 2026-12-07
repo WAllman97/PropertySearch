@@ -26,6 +26,7 @@ import { listingKey } from "./_lib/listing.js";
 import { withCors } from "./_lib/cors.js";
 import { sendToUsers } from "./_lib/push.js";
 import { underAddressLimit, verifyHuman } from "./_lib/bot-check.js";
+import { noteFailure } from "./_lib/failures.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -297,6 +298,7 @@ async function handleBook(req, res) {
       return res.status(status).json({ error: message });
     }
     console.error("book_viewing (guest) failed:", error);
+    await noteFailure("booking", error);
     return res.status(500).json({ error: "Could not book that viewing. Please try again." });
   }
 

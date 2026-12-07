@@ -141,25 +141,26 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
   - iPhone project: permission texts, export flag, icon, share extension, iPhone only
   - Not testable here: real email, push, and the live database; check those in TestFlight.
 
+### 7 Dec (evening): polish before submitting (migration 056)
+Will chose to do the polish list before submitting rather than in 1.1.
+- **Calendar:** the app no longer shows "Google Calendar" (its "Add to calendar" opens the iPhone's New Event screen). On the website, Safari on an iPhone opens the calendar file as a page with Apple's own "Add to Calendar" screen; other iPhone browsers keep the share sheet, and computers and Android download the file. Not yet tried on a real iPhone.
+- **Agent edit boxes:** address, photo link and note grow to show the whole value instead of scrolling inside a one-line box.
+- **Empty calendars:** the buyer's has **Open your Watchlist**; the agent's has **Add a listing** or **Set viewing hours**. The other first-use screens already had one clear step.
+- **Request access:** /agents → "Get your branch's code" is now a form (name, work email, agency, branch, phone, how many people). It emails hello@viewpal.app (or ADMIN_EMAIL), reply-to the agent; nothing is saved. Robot check on the website, honeypot, 3 per network address an hour. `/api/agent-signup` action `request_access`.
+- **The agent's viewing-request email:** headed "Pick a time for this viewing", "Tap the time that suits you … No account or log-in needed", and one line on why agents join.
+- **Link previews:** index.html has title, description and a 1200×630 picture (`public/share-image.png`, from `scripts/make-share-image.mjs`), so every ViewPal link shows the logo and a line in WhatsApp and iMessage. The same preview for every page: one per home or agent would need the server to fill the tags in.
+- **Faster first load:** the pages people reach from links (agent portal, /agents, booking and request pages, privacy, support) load only when opened. The main file went from over 500 kB to 416 kB.
+- **Daily failure summary (migration 056):** the API notes failed sign-ups, unsent confirmation emails, failed bookings, unsent viewing-request emails and pushes Apple refused in `app_failures` (kind and error text only). `daily-health-summary.yml` emails a summary at 07:00 UTC only when something failed, and deletes rows after 30 days.
+- **To do:** run `056_app_failures.sql` (until then the API skips the notes and the job does nothing). Optionally set the repo variable `ADMIN_EMAIL`.
+- **Tested locally:** the build; the Request access form (fields sent, thank-you shown); the server's request_access answers (missing fields, honeypot, rate limit) and that a failed note never breaks a reply; the summary email's layout. The calendar and agent screens need a login, so they were only built, not looked at.
+
 ### 1.1 (after the App Store release)
 Non-blockers from testing go here; only crashes and broken sign-up, log-in, household join, save-a-link, booking or push are fixed before 1.0.
 - Move the repo out of the SharePoint folder (after submission).
-
-**Growing the network**
-- **Web filters:** office filters block viewpal.app as a "suspicious" new domain (Options IT here, 7 Dec), and agency chains likely run the same. Submit it for categorisation (real estate / business) to Zscaler, Netskope, Forcepoint and Cisco. It takes days to weeks, so start soon.
-- **The email an agent gets from a buyer's viewing request:** the main way agents not on ViewPal find it. Make one action obvious ("reply with a time") and give one short reason to join, without reading like an ad.
-- **Link previews:** household invites, agent invite links and booking pages should show a proper title and image in WhatsApp and iMessage. Not checked yet.
-- **Agents without a sign-up code:** offer "Request access" with their branch details, answered within a day, rather than losing them.
-
-**Speed and polish**
-- **First load from emailed links:** the main bundle is over 500 kB (build warning). Split out the agent portal, admin and booking pages so agents' links open fast on mobile data.
-- **Calendar buttons:** in the iPhone app hide "Google Calendar" next to "Add to calendar" (which now opens the New Event screen). The website on an iPhone still uses the share sheet for "Add to calendar", so it needs a better fallback.
-- **Empty states:** every first-use screen (a buyer with no homes, an agent with no listings) shows one clear first step.
-- Long saved values (address, photo link) in the agent's Edit details boxes scroll inside the box on a phone; a taller box would read better.
-
-**Running it professionally**
-- **Email deliverability:** check SPF, DKIM and DMARC on viewpal.app and viewpal.co.uk, so confirmations and agent requests don't land in spam.
-- **Knowing when something breaks:** a daily server email summarising failed sign-ups, bookings and pushes (no tracking, so the App Privacy answers don't change).
+- **Web filters (not code):** office filters block viewpal.app as a "suspicious" new domain (Options IT here, 7 Dec), and agency chains likely run the same. Submit it for categorisation (real estate / business) to Zscaler, Netskope, Forcepoint and Cisco. It takes days to weeks, so start soon.
+- **Email deliverability (not code; do before submitting):** check SPF, DKIM and DMARC on viewpal.app and viewpal.co.uk, so confirmations and agent requests don't land in spam.
+- **Link previews per page:** the address and photo for a booking page, the agent's name for an invite.
+- Show the daily failure summary job on /admin → Scheduled jobs (`admin_scheduler_status` lists the 047 jobs only).
 
 ### 4 Dec: Time ranges in viewing requests (migration 055)
 - **Buyer:** for each day picked, a "from" and "to" time, e.g. Thu 11am to 3pm. The defaults are 11am–3pm at weekends and 5:30–8pm on weekdays, and "only then" gives one exact time.
