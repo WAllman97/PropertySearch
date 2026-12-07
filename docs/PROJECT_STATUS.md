@@ -130,7 +130,7 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
   - Both demo accounts are confirmed and have data. Re-run seed-demo on submission day, because the dates are relative.
   - App Privacy answers still match: the newer features (viewing requests, agent directory) add no new data types.
 - **iPhone plan card:** it now shows only the plan's status. No prices, subscribe or manage steps, and no "sign in on the website to subscribe" line (guideline 3.1.1).
-- **Screenshots:** 02 (booking) and 09 (agent listings) show the old layouts. Retake all ten after re-seeding; `shoot.mjs` signs in as the demo accounts, so Will runs it.
+- **Screenshots:** 02 (booking, now the day strip) and 09 (agent listings, now tiles) retaken 7 Dec from the seed's demo data rendered locally, without signing in. The other eight still match the app.
 
 ### 1.1 (after the App Store release)
 Non-blockers from testing go here; only crashes and broken sign-up, log-in, household join, save-a-link, booking or push are fixed before 1.0.

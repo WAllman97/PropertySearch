@@ -177,7 +177,7 @@ on each build.
 ## Screenshots (App Store only, not TestFlight)
 
 Ready to upload: `docs/app-store/screenshots/` (ten iPhone 6.9" images,
-1320 × 2868, in upload order; retaken 26 Nov 2026 with the ViewPal name). Drag them into App Store Connect → your app
+1320 × 2868, in upload order; retaken 26 Nov 2026 with the ViewPal name, and 02 and 09 again on 7 Dec for the day strip and listing tiles). Drag them into App Store Connect → your app
 → the version → iPhone 6.9" Display. Apple scales them for smaller iPhones.
 
 They show the demo accounts. Photos are from Unsplash (free for commercial
