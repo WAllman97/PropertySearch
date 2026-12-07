@@ -143,8 +143,23 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
 
 ### 1.1 (after the App Store release)
 Non-blockers from testing go here; only crashes and broken sign-up, log-in, household join, save-a-link, booking or push are fixed before 1.0.
-- Long saved values (address, photo link) in the agent's Edit details boxes scroll inside the box on a phone; a taller box would read better.
 - Move the repo out of the SharePoint folder (after submission).
+
+**Growing the network**
+- **Web filters:** office filters block viewpal.app as a "suspicious" new domain (Options IT here, 7 Dec), and agency chains likely run the same. Submit it for categorisation (real estate / business) to Zscaler, Netskope, Forcepoint and Cisco. It takes days to weeks, so start soon.
+- **The email an agent gets from a buyer's viewing request:** the main way agents not on ViewPal find it. Make one action obvious ("reply with a time") and give one short reason to join, without reading like an ad.
+- **Link previews:** household invites, agent invite links and booking pages should show a proper title and image in WhatsApp and iMessage. Not checked yet.
+- **Agents without a sign-up code:** offer "Request access" with their branch details, answered within a day, rather than losing them.
+
+**Speed and polish**
+- **First load from emailed links:** the main bundle is over 500 kB (build warning). Split out the agent portal, admin and booking pages so agents' links open fast on mobile data.
+- **Calendar buttons:** in the iPhone app hide "Google Calendar" next to "Add to calendar" (which now opens the New Event screen). The website on an iPhone still uses the share sheet for "Add to calendar", so it needs a better fallback.
+- **Empty states:** every first-use screen (a buyer with no homes, an agent with no listings) shows one clear first step.
+- Long saved values (address, photo link) in the agent's Edit details boxes scroll inside the box on a phone; a taller box would read better.
+
+**Running it professionally**
+- **Email deliverability:** check SPF, DKIM and DMARC on viewpal.app and viewpal.co.uk, so confirmations and agent requests don't land in spam.
+- **Knowing when something breaks:** a daily server email summarising failed sign-ups, bookings and pushes (no tracking, so the App Privacy answers don't change).
 
 ### 4 Dec: Time ranges in viewing requests (migration 055)
 - **Buyer:** for each day picked, a "from" and "to" time, e.g. Thu 11am to 3pm. The defaults are 11am–3pm at weekends and 5:30–8pm on weekdays, and "only then" gives one exact time.
