@@ -141,6 +141,19 @@ AI triage scoring; the agent call/viewing booking page (`/book/<slug>`); the sec
   - iPhone project: permission texts, export flag, icon, share extension, iPhone only
   - Not testable here: real email, push, and the live database; check those in TestFlight.
 
+### 8 Dec: submitted 1.0; agent emails fill in more often (052c, 057, 058)
+- **Submitted** to App Review on 8 Dec (UK only, free), after testing the TestFlight build: logins, booking, Add to calendar.
+- **052c:** 11 more branch emails in the agent directory (71 of 137 branches now have one). The other 66 publish no general address, mostly the big chains with contact forms only.
+- **Matching a home's agent to the directory (057, then 058):** the request form looked the agent up by exact name, so Rightmove's "Kinleigh Folkard & Hayward - Sales, Battersea" never found "Kinleigh Folkard & Hayward (KFH), Battersea". We found the exact Rightmove name of every branch with an email. The lookup now tries:
+  1. the exact name;
+  2. a looser name that ignores brackets, Sales/Lettings, "London", Ltd and so on, and reads KFH;
+  3. the same agency with a branch name that starts with the other's;
+  4. the same agency's branch in the district of the buyer's home (for "Douglas and Gordon, London" and the like);
+  5. the agency's only branch with an email.
+  It prefers sales addresses. In a simulation on all 70 Rightmove names, each reached its branch. 058 includes 057, so only 058 needs running.
+- **Agent name from a link:** it was cut at the first full stop, so "John D Wood & Co., Battersea" became "John D Wood & Co". It now reads to the end of the sentence (`api/_lib/listing-page.js`). Homes saved before this keep their old name.
+- **To do:** run `052c_agent_directory_emails.sql` and `058_directory_matching_by_area.sql`. 058's second check lists the agent names buyers have actually saved, with the email each now gets; research the busiest names without one next.
+
 ### 7 Dec (evening): polish before submitting (migration 056)
 Will chose to do the polish list before submitting rather than in 1.1.
 - **Calendar:** the app no longer shows "Google Calendar" (its "Add to calendar" opens the iPhone's New Event screen). On the website, Safari on an iPhone opens the calendar file as a page with Apple's own "Add to Calendar" screen; other iPhone browsers keep the share sheet, and computers and Android download the file. Not yet tried on a real iPhone.

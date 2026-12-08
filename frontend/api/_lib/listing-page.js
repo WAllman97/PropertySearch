@@ -89,7 +89,9 @@ export function parseLinkPreview(html) {
     title.match(/for sale in (.+?)(?: - |\||$)/i)?.[1] ||
     "";
   const postcode = address.toUpperCase().match(POSTCODE_RE);
-  const agent = summary.match(/Marketed by ([^.]+)/i)?.[1];
+  // To the end of the sentence, not the first full stop: "John D Wood & Co.,
+  // Battersea" and "Martin & Co. - Balham" keep their branch.
+  const agent = summary.match(/Marketed by (.+?)(?:\.\s+[A-Z]|\.?\s*$)/i)?.[1];
   const image = tags["og:image"] || tags["twitter:image"] || tags["twitter:image:src"] || "";
 
   if (!address && !price) return null;
