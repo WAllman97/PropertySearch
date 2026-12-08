@@ -160,6 +160,14 @@ Non-blockers from testing go here; only crashes and broken sign-up, log-in, hous
 - **Web filters (not code):** office filters block viewpal.app as a "suspicious" new domain (Options IT here, 7 Dec), and agency chains likely run the same. Submit it for categorisation (real estate / business) to Zscaler, Netskope, Forcepoint and Cisco. It takes days to weeks, so start soon.
 - **Email deliverability (not code; do before submitting):** check SPF, DKIM and DMARC on viewpal.app and viewpal.co.uk, so confirmations and agent requests don't land in spam.
 - **Link previews per page:** the address and photo for a booking page, the agent's name for an invite.
+- **Story cards for organic growth:** at offer accepted, SSTC and keys collected (and maybe first viewing booked), offer a share card on the home's page when its stage changes, never as a pop-up.
+  - **Card:** 9:16, ViewPal style. It shows the milestone in big type, the area ("Clapham, SW4"), how many homes they viewed and how many weeks it took, and "Found with ViewPal · viewpal.app".
+  - **Sharing:** the image is made on the phone and goes out through the iPhone share sheet (Instagram, WhatsApp, anything), with no Instagram integration.
+  - **Not the listing photo:** it's Rightmove's or the agent's copyright. The illustration is the default, with "Use your own photo" (camera roll or camera) for any milestone. The photo stays on the phone: it's only drawn into the image, never uploaded, so App Privacy doesn't change.
+  - **Getting the app:** text in a story image can't be tapped, so the card says "viewpal.app/get" and the share step suggests adding Instagram's link sticker with that address. `/get` sends iPhones to the App Store page and everyone else to the website. Also add Apple's Smart App Banner (`apple-itunes-app` meta tag) for Safari visitors (it doesn't show inside Instagram's browser). Both need the App Store ID once the app is live.
+  - Mockup (8 Dec): the illustration version and the own-photo version inside a story.
+  - **Area only by default;** the full address is opt-in, since it tells people where and when they're moving.
+  - A "referred by" link to count sign-ups from cards would be tracking: check App Privacy first. Ship the plain card first.
 - Show the daily failure summary job on /admin → Scheduled jobs (`admin_scheduler_status` lists the 047 jobs only).
 
 ### 4 Dec: Time ranges in viewing requests (migration 055)
